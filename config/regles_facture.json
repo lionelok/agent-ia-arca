@@ -1,0 +1,30 @@
+{
+  "_commentaire": "Règles de contrôle automatique des factures normalisées (RDC). À ajuster selon les textes DGI en vigueur placés dans base_connaissances/. Les valeurs marquées 'a_verifier' doivent être confirmées.",
+  "pays": "République Démocratique du Congo",
+  "administration": "Direction Générale des Impôts (DGI) - https://dgi.gouv.cd/",
+  "devises_acceptees": ["CDF", "USD"],
+  "taux_tva_autorises": [16, 8, 0],
+  "_taux_tva_note": "16 % taux normal ; 8 % taux réduit ; 0 % exportations/exonérations — a_verifier contre la loi de finances en vigueur.",
+  "tolerance_arrondi": 1.0,
+  "format_nif_regex": "^[A-Z0-9][A-Z0-9\\-/. ]{4,24}$",
+  "champs_obligatoires": {
+    "emetteur.nom": "Nom ou raison sociale du vendeur",
+    "emetteur.nif": "Numéro d'Identification Fiscale (NIF) du vendeur",
+    "emetteur.adresse": "Adresse du vendeur",
+    "numero_facture": "Numéro de la facture",
+    "date_emission": "Date d'émission",
+    "client.nom": "Nom ou raison sociale du client",
+    "securite.code_def_mcf": "Code / signature du dispositif électronique fiscal (DEF / MCF)",
+    "securite.qr_code_present": "QR code de la facture normalisée",
+    "total_ht": "Montant total hors taxes",
+    "total_tva": "Montant total de la TVA",
+    "total_ttc": "Montant total TTC"
+  },
+  "champs_recommandes": {
+    "emetteur.rccm": "Numéro RCCM du vendeur",
+    "client.nif": "NIF du client (obligatoire entre assujettis pour la déduction de TVA)",
+    "securite.compteur": "Compteur / numéro séquentiel du DEF",
+    "securite.date_heure_signature": "Date et heure de certification",
+    "devise": "Devise de facturation"
+  }
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Fiscal RDC</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#5d6b7c;--line:#dde2e8;--brand:#0b5cad;--brand-ink:#fff;
+--ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b3261e;--ko-bg:#fce8e6;--warn:#8a5a00;--warn-bg:#fff4d6}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b2129;--ink:#e6ebf1;--muted:#9aa7b6;--line:#2c3540;
+--brand:#5aa2ef;--brand-ink:#0b1420;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8c84;--ko-bg:#3a1916;--warn:#f2c46a;--warn-bg:#352a10}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}header small{color:var(--muted)}
+nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+nav button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+main{max-width:980px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+#fil{min-height:300px;max-height:60vh;overflow-y:auto}.msg{margin:10px 0;padding:10px 14px;border-radius:10px;max-width:90%;overflow-wrap:anywhere}
+.msg.user{background:var(--brand);color:var(--brand-ink);margin-left:auto;white-space:pre-wrap}.msg.bot{background:var(--bg);border:1px solid var(--line)}
+.msg.bot table{border-collapse:collapse}.msg.bot td,.msg.bot th{border:1px solid var(--line);padding:4px 8px}
+.sources{font-size:13px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
+form.row{display:flex;gap:8px}textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+textarea{flex:1;resize:vertical;min-height:46px}button.primary{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer;font-size:13px}
+.verdict{font-size:22px;font-weight:700;padding:10px 14px;border-radius:10px;display:inline-block}
+.s-conforme{color:var(--ok);background:var(--ok-bg)}.s-non_conforme{color:var(--ko);background:var(--ko-bg)}.s-a_verifier{color:var(--warn);background:var(--warn-bg)}
+table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.ctl th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.muted{color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--brand)}
+.scroll{overflow-x:auto}
+@media (max-width:600px){nav{margin-left:0;width:100%}nav button{flex:1}.msg{max-width:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Agent Fiscal RDC</h1><small>Régime fiscal · TVA · Factures normalisées (DGI)</small>
+  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="facture">Vérifier une facture</button><button data-tab="base">Base de connaissances</button></nav>
+</header>
+<main>
+<section id="assistant" class="tab on">
+  <div class="card">
+    <strong>Déterminer mon régime fiscal</strong>
+    <div class="grid" style="margin-top:8px">
+      <label>Chiffre d'affaires annuel<input id="r-ca" type="number" min="0" placeholder="ex. 150000000"></label>
+      <label>Devise<select id="r-dev"><option>CDF</option><option>USD</option></select></label>
+      <label>Forme juridique<select id="r-forme"><option>Personne physique / Ets</option><option>SARL</option><option>SA</option><option>SARLU</option><option>SAS</option><option>Autre</option></select></label>
+      <label>Secteur<input id="r-sect" placeholder="ex. commerce, BTP, services"></label>
+      <label>Province<input id="r-prov" placeholder="ex. Kinshasa"></label>
+    </div>
+    <button class="primary" id="r-go" style="margin-top:10px">Analyser mon régime</button>
+  </div>
+  <div class="card">
+    <div class="chips">
+      <button>Quelles sont les mentions obligatoires d'une facture normalisée ?</button>
+      <button>Qui doit utiliser le dispositif électronique fiscal (DEF) ?</button>
+      <button>Quels sont les taux de TVA applicables ?</button>
+      <button>Quelles sanctions pour défaut de facture normalisée ?</button>
+    </div>
+    <div id="fil"></div>
+    <form class="row" id="chat-form"><textarea id="q" placeholder="Posez votre question fiscale…"></textarea><button class="primary" id="send">Envoyer</button></form>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances. Elles ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.</p>
+  </div>
+</section>
+
+<section id="facture" class="tab">
+  <div class="card">
+    <div class="drop" id="drop">Déposez une facture (PDF, PNG, JPEG) ou cliquez pour choisir<input type="file" id="file" accept=".pdf,image/png,image/jpeg,image/webp" hidden></div>
+    <p class="muted" id="f-status"></p>
+  </div>
+  <div id="f-result"></div>
+</section>
+
+<section id="base" class="tab">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>Documents indexés</strong><button class="primary" id="reload">Recharger la base</button></div>
+    <div id="kb"></div>
+  </div>
+</section>
+</main>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md=t=>DOMPurify.sanitize(marked.parse(t||''));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.tab).classList.add('on');if(b.dataset.tab==='base')loadKb();});
+
+// ---------------- assistant
+const history=[];
+function bubble(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('#fil').appendChild(d);$('#fil').scrollTop=1e9;return d;}
+async function ask(text){
+  if(!text.trim())return; $('#send').disabled=true;
+  history.push({role:'user',content:text}); bubble('user',esc(text));
+  const box=bubble('bot','<span class="muted">Recherche dans la base…</span>'); let acc='';
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+    if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n\n'))>=0){const raw=buf.slice(0,i);buf=buf.slice(i+2);
+        const ev=(raw.match(/^event: (.*)$/m)||[])[1],data=JSON.parse((raw.match(/^data: (.*)$/m)||[])[1]||'null');
+        if(ev==='delta'){acc+=data;box.innerHTML=md(acc);$('#fil').scrollTop=1e9;}
+        else if(ev==='erreur'){box.innerHTML+=`<p class="s-non_conforme">${esc(data)}</p>`;}
+        else if(ev==='fin'&&data.sources.length){const seen=new Set();const items=data.sources.filter(s=>{const k=s.document+s.page;if(seen.has(k))return false;seen.add(k);return true;})
+          .map(s=>`<li title="${esc(s.extrait)}">${esc(s.document)}${s.page?' — p. '+s.page:''}</li>`).join('');box.innerHTML+=`<div class="sources">Sources :<ul>${items}</ul></div>`;}
+      }}
+    history.push({role:'assistant',content:acc||'(pas de réponse)'});
+  }catch(e){box.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;history.pop();}
+  $('#send').disabled=false;
+}
+$('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').value='';ask(t);};
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chat-form').requestSubmit();}};
+document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>ask(b.textContent));
+$('#r-go').onclick=()=>{const ca=$('#r-ca').value;ask(`Détermine mon régime fiscal en RDC et mes obligations (impôts, déclarations, échéances, centre des impôts de rattachement, obligation de facture normalisée).
+- Chiffre d'affaires annuel : ${ca?Number(ca).toLocaleString('fr-FR'):'non précisé'} ${$('#r-dev').value}
+- Forme juridique : ${$('#r-forme').value}
+- Secteur : ${$('#r-sect').value||'non précisé'}
+- Province : ${$('#r-prov').value||'non précisée'}`);};
+
+// ---------------- facture
+const drop=$('#drop'),file=$('#file');
+drop.onclick=()=>file.click();drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');if(e.dataTransfer.files[0])verify(e.dataTransfer.files[0]);};
+file.onchange=()=>file.files[0]&&verify(file.files[0]);
+const LBL={conforme:'Conforme',non_conforme:'Non conforme',a_verifier:'À vérifier'};
+async function verify(f){
+  $('#f-status').textContent=`Analyse de « ${f.name} » en cours (30 s à 2 min)…`;$('#f-result').innerHTML='';
+  const fd=new FormData();fd.append('fichier',f);
+  try{const r=await fetch('/api/verifier-facture',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+    $('#f-status').textContent='';const x=j.extraction,cls={'CONFORME':'s-conforme','NON CONFORME':'s-non_conforme','À VÉRIFIER':'s-a_verifier'}[j.verdict];
+    const lignes=(x.lignes||[]).map(l=>`<tr><td>${esc(l.designation)}</td><td>${l.quantite??''}</td><td>${l.prix_unitaire_ht??''}</td><td>${l.taux_tva??''}</td><td>${l.montant_ht??''}</td></tr>`).join('');
+    const ctl=j.controles.map(c=>`<tr><td>${esc(c.point)}</td><td><span class="badge s-${c.statut}">${LBL[c.statut]}</span></td><td>${esc(c.explication)}${c.reference?`<br><span class="muted">Réf. : ${esc(c.reference)}</span>`:''}</td><td class="muted">${c.source==='analyse_ia'?'IA':'Calcul'}</td></tr>`).join('');
+    $('#f-result').innerHTML=`<div class="card"><span class="verdict ${cls}">${j.verdict}</span> <span class="muted">Score ${j.score}% · ${j.non_conforme} non conforme(s) · ${j.a_verifier} à vérifier</span>
+      <div style="margin-top:10px">${md(x.synthese)}</div></div>
+      <div class="card grid"><div><strong>Émetteur</strong><br>${esc(x.emetteur.nom)}<br>NIF : ${esc(x.emetteur.nif)}<br>RCCM : ${esc(x.emetteur.rccm)}</div>
+      <div><strong>Client</strong><br>${esc(x.client.nom)}<br>NIF : ${esc(x.client.nif)}</div>
+      <div><strong>Facture</strong><br>N° ${esc(x.numero_facture)}<br>Date : ${esc(x.date_emission)}<br>Devise : ${esc(x.devise)}</div>
+      <div><strong>Sécurité DEF/MCF</strong><br>Code : ${esc(x.securite.code_def_mcf)}<br>QR code : ${x.securite.qr_code_present?'oui':'non'}<br>Compteur : ${esc(x.securite.compteur)}</div></div>
+      <div class="card scroll"><strong>Lignes</strong><table class="ctl"><tr><th>Désignation</th><th>Qté</th><th>PU HT</th><th>TVA %</th><th>Montant HT</th></tr>${lignes}
+      <tr><td colspan="4"><b>Total HT / TVA / TTC</b></td><td><b>${x.total_ht??'?'} / ${x.total_tva??'?'} / ${x.total_ttc??'?'}</b></td></tr></table></div>
+      <div class="card scroll"><strong>Contrôles</strong><table class="ctl"><tr><th>Point</th><th>Statut</th><th>Détail</th><th>Origine</th></tr>${ctl}</table></div>`;
+  }catch(e){$('#f-status').innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
+}
+
+// ---------------- base
+async function loadKb(reload){const r=await fetch(reload?'/api/base/recharger':'/api/base',{method:reload?'POST':'GET'});const j=await r.json();
+  const rows=j.documents.map(d=>`<tr><td>${esc(d.fichier)}</td><td>${d.pages}</td><td>${d.taille_ko} Ko</td><td>${d.texte_extractible?'oui':'<span class="badge s-a_verifier">scan</span>'}</td></tr>`).join('');
+  $('#kb').innerHTML=`<p class="muted">Mode : <b>${j.mode}</b> · ${j.nb_documents} document(s) · ${j.nb_pages} pages · ${j.taille_mo} Mo<br>Dossier : <code>${esc(j.dossier)}</code></p>
+  ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th></tr>${rows}</table></div>`:'<p>Aucun PDF. Ajoutez les textes DGI dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
+  ${j.erreurs.map(e=>`<p class="s-non_conforme">${esc(e)}</p>`).join('')}`;}
+$('#reload').onclick=()=>loadKb(true);
+</script>
+</body>
+</html>
