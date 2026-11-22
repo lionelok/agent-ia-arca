@@ -16,7 +16,7 @@ header{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--ca
 header h1{font-size:18px;margin:0}header small{color:var(--muted)}
 nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
 nav button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
-main{max-width:980px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
+main{max-width:1200px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 #fil{min-height:300px;max-height:60vh;overflow-y:auto}.msg{margin:10px 0;padding:10px 14px;border-radius:10px;max-width:90%;overflow-wrap:anywhere}
 .msg.user{background:var(--brand);color:var(--brand-ink);margin-left:auto;white-space:pre-wrap}.msg.bot{background:var(--bg);border:1px solid var(--line)}
@@ -33,6 +33,15 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.muted{color:var(--muted)}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--brand)}
 .scroll{overflow-x:auto}
+.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
+.layout.collapsed{grid-template-columns:52px minmax(0,1fr)}
+.side{position:sticky;top:12px;margin-bottom:0}.side summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600;min-height:28px}
+.side summary::-webkit-details-marker{display:none}.side .chev{display:inline-block;transition:transform .2s;font-size:13px;color:var(--muted)}
+.side[open] .chev{transform:rotate(180deg)}.side .grid{grid-template-columns:1fr;margin-top:12px}
+.layout.collapsed .side{padding:12px 8px}.layout.collapsed .side summary{justify-content:center}.layout.collapsed .side-title{display:none}
+.side summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:4px}
+@media (max-width:800px){.layout,.layout.collapsed{grid-template-columns:minmax(0,1fr)}.side{position:static}
+.layout.collapsed .side{padding:12px}.layout.collapsed .side summary{justify-content:flex-start}.layout.collapsed .side-title{display:inline}.side .chev{transform:rotate(90deg)}.side[open] .chev{transform:rotate(-90deg)}}
 .attach{min-width:46px;font-size:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs:not(:empty){margin-bottom:8px}.thumb{position:relative}
 .thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
@@ -49,18 +58,19 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main
 </header>
 <main>
 <section id="assistant" class="tab on">
-  <div class="card">
-    <strong>Déterminer mon régime fiscal</strong>
-    <div class="grid" style="margin-top:8px">
+ <div class="layout" id="layout">
+  <details class="card side" id="side">
+    <summary title="Afficher / masquer"><span aria-hidden="true">🧾</span><span class="side-title">Déterminer mon régime fiscal</span><span class="chev" aria-hidden="true" style="margin-left:auto">▶</span></summary>
+    <div class="grid">
       <label>Chiffre d'affaires annuel<input id="r-ca" type="number" min="0" placeholder="ex. 150000000"></label>
       <label>Devise<select id="r-dev"><option>CDF</option><option>USD</option></select></label>
       <label>Forme juridique<select id="r-forme"><option>Personne physique / Ets</option><option>SARL</option><option>SA</option><option>SARLU</option><option>SAS</option><option>Autre</option></select></label>
       <label>Secteur<input id="r-sect" placeholder="ex. commerce, BTP, services"></label>
       <label>Province<input id="r-prov" placeholder="ex. Kinshasa"></label>
     </div>
-    <button class="primary" id="r-go" style="margin-top:10px">Analyser mon régime</button>
-  </div>
-  <div class="card">
+    <button class="primary" id="r-go" style="margin-top:12px;width:100%">Analyser mon régime</button>
+  </details>
+  <div class="card" style="margin-bottom:0">
     <div class="chips">
       <button>Quelles sont les mentions obligatoires d'une facture normalisée ?</button>
       <button>Qui doit utiliser le dispositif électronique fiscal (DEF) ?</button>
@@ -72,6 +82,7 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main
     <form class="row" id="chat-form"><button type="button" class="attach" id="attach" aria-label="Joindre une photo" title="Joindre une photo (appareil photo ou galerie)">📷</button><input type="file" id="photo" accept="image/*" multiple hidden><textarea id="q" placeholder="Posez votre question fiscale ou joignez une photo…"></textarea><button class="primary" id="send">Envoyer</button></form>
     <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances et le site de la DGI. Elles ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.</p>
   </div>
+ </div>
 </section>
 
 <section id="facture" class="tab">
@@ -139,7 +150,12 @@ $('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').va
 // Sur téléphone, Entrée = retour à la ligne ; on envoie avec le bouton.
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('#chat-form').requestSubmit();}};
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>ask(b.textContent));
-$('#r-go').onclick=()=>{const ca=$('#r-ca').value;ask(`Détermine mon régime fiscal en RDC et mes obligations (impôts, déclarations, échéances, centre des impôts de rattachement, obligation de facture normalisée).
+// Panneau « régime fiscal » : ouvert par défaut sur ordinateur, fermé sur téléphone ; le choix est mémorisé.
+const side=$('#side'),isMobile=()=>matchMedia('(max-width:800px)').matches;
+const syncSide=()=>$('#layout').classList.toggle('collapsed',!side.open);
+try{const v=localStorage.getItem('sideOpen');side.open=v===null?!isMobile():v==='1';}catch{side.open=!isMobile();}
+syncSide();side.addEventListener('toggle',()=>{syncSide();try{localStorage.setItem('sideOpen',side.open?'1':'0');}catch{}});
+$('#r-go').onclick=()=>{if(isMobile())side.open=false;const ca=$('#r-ca').value;ask(`Détermine mon régime fiscal en RDC et mes obligations (impôts, déclarations, échéances, centre des impôts de rattachement, obligation de facture normalisée).
 - Chiffre d'affaires annuel : ${ca?Number(ca).toLocaleString('fr-FR'):'non précisé'} ${$('#r-dev').value}
 - Forme juridique : ${$('#r-forme').value}
 - Secteur : ${$('#r-sect').value||'non précisé'}
