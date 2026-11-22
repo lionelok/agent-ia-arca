@@ -122,3 +122,15 @@ def test_chat_rejects_bad_or_too_many_photos():
     bad = http.post("/api/chat", json={"messages": [{"role": "user", "content": "x", "images": ["data:text/html;base64,AA=="]}]})
     many = http.post("/api/chat", json={"messages": [{"role": "user", "content": "x", "images": [PNG] * 5}]})
     assert bad.status_code == 400 and many.status_code == 400
+
+
+def test_app_starts_without_key_and_explains():
+    saved, main.client = main.client, None
+    try:
+        os.environ.pop("OPENAI_API_KEY", None)
+        r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "TVA ?"}]})
+        assert "event: erreur" in r.text and "OPENAI_API_KEY" in r.text
+        assert http.get("/").status_code == 200
+    finally:
+        main.client = saved
+        os.environ["OPENAI_API_KEY"] = "sk-test"

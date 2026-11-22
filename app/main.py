@@ -48,7 +48,15 @@ ROOT = Path(__file__).resolve().parent.parent
 app = FastAPI(title="Agent Fiscal RDC")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 kb = KnowledgeBase()
-client = openai.OpenAI()  # lit OPENAI_API_KEY
+client: openai.OpenAI | None = None
+
+
+def get_client() -> openai.OpenAI:
+    """Créé au premier appel : sans OPENAI_API_KEY, le site démarre quand même et l'erreur s'affiche dans la réponse."""
+    global client
+    if client is None:
+        client = openai.OpenAI()  # lit OPENAI_API_KEY
+    return client
 
 
 def _sse(event: str, data) -> str:
@@ -66,6 +74,8 @@ def _api_error(exc: Exception) -> str:
         return f"Erreur de l'API ({exc.status_code}). Réessayez plus tard."
     if isinstance(exc, openai.APIConnectionError):
         return "Impossible de joindre l'API OpenAI (réseau)."
+    if isinstance(exc, openai.OpenAIError):  # client impossible à créer : clé absente
+        return "Clé API OpenAI absente : définissez OPENAI_API_KEY (sur Vercel : Settings → Environment Variables)."
     return f"Erreur inattendue : {exc}"
 
 
@@ -144,7 +154,7 @@ def chat(req: ChatRequest):
     def gen():
         try:
             refus = False
-            with client.responses.stream(
+            with get_client().responses.stream(
                 model=MODEL,
                 max_output_tokens=16000,
                 instructions=SYSTEM_CHAT,
@@ -207,7 +217,7 @@ async def verifier_facture(fichier: UploadFile = File(...)):
         {"type": "input_text", "text": "Contrôle cette facture selon tes instructions."},
     ]
     try:
-        resp = client.responses.create(
+        resp = get_client().responses.create(
             model=MODEL,
             max_output_tokens=16000,
             instructions=SYSTEM_FACTURE,
