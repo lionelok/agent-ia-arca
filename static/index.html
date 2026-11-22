@@ -7,15 +7,24 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#5d6b7c;--line:#dde2e8;--brand:#0b5cad;--brand-ink:#fff;
---ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b3261e;--ko-bg:#fce8e6;--warn:#8a5a00;--warn-bg:#fff4d6}
-@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b2129;--ink:#e6ebf1;--muted:#9aa7b6;--line:#2c3540;
---brand:#5aa2ef;--brand-ink:#0b1420;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8c84;--ko-bg:#3a1916;--warn:#f2c46a;--warn-bg:#352a10}}
+:root{/* Couleurs du drapeau de la RDC : bleu ciel #007FFF, jaune #F7D618, rouge #CE1021 */
+--rdc-blue:#007FFF;--rdc-yellow:#F7D618;--rdc-red:#CE1021;--hdr:#0a3d7a;--hdr-ink:#fff;
+--bg:#f3f7fc;--card:#fff;--ink:#14233a;--muted:#55657a;--line:#d8e2ee;--brand:#0062cc;--brand-ink:#fff;
+--ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b5121e;--ko-bg:#fde8ea;--warn:#7a5300;--warn-bg:#fff6cc}
+@media (prefers-color-scheme:dark){:root{--hdr:#082a54;--bg:#0c1522;--card:#132033;--ink:#e6edf6;--muted:#9fb0c4;--line:#24364f;
+--brand:#4da3ff;--brand-ink:#06162b;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8a8f;--ko-bg:#3a1418;--warn:#f7d618;--warn-bg:#352d08}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:14px 16px;border-bottom:1px solid var(--line);background:var(--card);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-header h1{font-size:18px;margin:0}header small{color:var(--muted)}
-nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
-nav button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+header{padding:14px 16px;color:var(--hdr-ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:relative;
+background:linear-gradient(118deg,var(--hdr) 0 62%,var(--rdc-yellow) 62% 63.2%,var(--rdc-red) 63.2% 67.5%,var(--rdc-yellow) 67.5% 68.7%,var(--rdc-blue) 68.7%)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--rdc-blue) 0 33.3%,var(--rdc-yellow) 33.3% 66.6%,var(--rdc-red) 66.6%)}
+header h1{font-size:19px;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:.2px}header .star{color:var(--rdc-yellow);font-size:22px;line-height:1}
+header small{color:#cfe0f5}
+nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid rgba(255,255,255,.45);background:rgba(4,26,56,.55);color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500}
+nav button:hover{background:rgba(4,26,56,.75)}nav button.on{background:var(--rdc-yellow);color:#14233a;border-color:var(--rdc-yellow);font-weight:600}
+nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.card.side{border-top:3px solid var(--rdc-yellow)}
+.chips button:hover{border-color:var(--brand);color:var(--brand)}button.primary:hover{filter:brightness(1.08)}
+@media (max-width:800px){header{background:var(--hdr);padding-bottom:16px}}
 main{max-width:1200px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
 #fil{min-height:300px;max-height:60vh;overflow-y:auto}.msg{margin:10px 0;padding:10px 14px;border-radius:10px;max-width:90%;overflow-wrap:anywhere}
@@ -53,7 +62,7 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main
 </head>
 <body>
 <header>
-  <h1>Agent Fiscal RDC</h1><small>Régime fiscal · TVA · Factures normalisées (DGI)</small>
+  <h1><span class="star" aria-hidden="true">★</span>Agent Fiscal RDC</h1><small>Régime fiscal · TVA · Factures normalisées (DGI)</small>
   <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="facture" hidden>Vérifier une facture</button><button data-tab="base">Base de connaissances</button></nav>
 </header>
 <main>
