@@ -1,6 +1,6 @@
 # Agent Fiscal RDC
 
-Application web avec un agent IA (Claude) qui :
+Application web avec un agent IA (OpenAI) qui :
 
 1. **conseille sur le régime fiscal** en RDC (classification de l'entreprise, impôts, déclarations, échéances) ;
 2. **répond aux questions TVA / facture normalisée** en citant les PDF de la base de connaissances ;
@@ -18,11 +18,11 @@ pip install -r requirements.txt
 ```
 
 ```bash
-export ANTHROPIC_API_KEY=sk-ant-...
+cp .env.example .env   # puis renseigner OPENAI_API_KEY
 ```
 
 ```bash
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --env-file .env
 ```
 
 Ouvrir http://localhost:8000.
@@ -31,8 +31,8 @@ Ouvrir http://localhost:8000.
 
 Déposez les PDF officiels de la DGI (https://dgi.gouv.cd/) dans `base_connaissances/` (voir
 `base_connaissances/LISEZMOI.md` pour le classement), puis cliquez sur **Recharger la base** dans l'onglet
-*Base de connaissances*. Aucun réentraînement : les documents sont lus par Claude à chaque requête
-(mis en cache pour réduire le coût), et chaque réponse indique ses sources (document et page).
+*Base de connaissances*. Aucun réentraînement : les documents sont lus par le modèle à chaque requête
+(préfixe mis en cache automatiquement par OpenAI), et les réponses citent leurs sources dans le texte (document, page).
 
 ## Structure
 
@@ -46,19 +46,25 @@ static/index.html     Interface web (assistant, vérification de facture, état 
 base_connaissances/   Dossier des PDF de connaissance
 exemples/facture_test.pdf    Facture de test avec erreurs volontaires (pas de code DEF/QR, ligne 2 mal calculée)
 scripts/generer_modeles.py   Régénère le modèle de fiche et la facture de test
+tests/                Tests hors ligne (client OpenAI simulé) : python -m pytest tests
 ```
+
+## Vérification par QR code (simulation)
+
+En attendant l'API de vérification de la DGI, l'onglet *Vérifier une facture* accepte une photo du QR code et la
+compare au registre local `factures_certifiees/references.json` (non versionné ; à créer en copiant `references.exemple.json`) : QR connu → **CERTIFIÉE** (avec l'image de la facture
+si elle est renseignée), sinon **NON TROUVÉE**. Pour ajouter une facture : déposer l'image de son QR code (et, si
+souhaité, l'image de la facture) dans `factures_certifiees/`, puis ajouter une entrée dans `references.json`
+(modèle : `EX-2026-0001`). Le registre est relu à chaque vérification. À remplacer par l'API DGI dans `app/qr.py`.
 
 ## Configuration (variables d'environnement)
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `CLAUDE_MODEL` | `claude-opus-5-5` | Modèle utilisé |
-| `EFFORT_CHAT` / `EFFORT_FACTURE` | `medium` / `high` | Effort de raisonnement (low → max) |
+| `OPENAI_MODEL` | `gpt-5` | Modèle utilisé (doit accepter les PDF et le raisonnement) |
+| `EFFORT_CHAT` / `EFFORT_FACTURE` | `medium` / `high` | Effort de raisonnement (`low` / `medium` / `high`) |
 | `KB_MAX_FULL_MB` / `KB_MAX_FULL_PAGES` | `20` / `450` | Au-delà, passage en mode recherche |
 | `KB_TOP_PAGES` | `25` | Pages envoyées en mode recherche |
-
-Le repli automatique côté serveur (`fallbacks: "default"`) est activé : si le modèle décline une requête,
-l'API la relance sur un modèle de repli.
 
 ## Avertissement
 

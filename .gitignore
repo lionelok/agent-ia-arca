@@ -2,3 +2,14 @@ __pycache__/
 *.pyc
 .env
 .venv/
+.env.*
+!.env.example
+.DS_Store
+.pytest_cache/
+# PDF de la base de connaissances (volumineux, à déposer localement) ; le modèle reste versionné
+base_connaissances/**/*.pdf
+!base_connaissances/_modeles/*.pdf
+# Registre des factures certifiées : données clients, seul l'exemple est versionné
+factures_certifiees/*
+!factures_certifiees/references.exemple.json
+!factures_certifiees/exemple_*.png

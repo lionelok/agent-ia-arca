@@ -1,6 +1,6 @@
 """Vérification des factures normalisées.
 
-1. Claude lit la facture (PDF ou image) avec la base de connaissances et renvoie
+1. Le modèle (OpenAI) lit la facture (PDF ou image) avec la base de connaissances et renvoie
    une extraction structurée + une analyse de conformité (sortie JSON validée).
 2. Des contrôles déterministes (Python) recalculent les montants et vérifient
    les mentions obligatoires définies dans config/regles_facture.json.
@@ -21,7 +21,7 @@ def load_rules() -> dict:
     return json.loads(RULES_PATH.read_text(encoding="utf-8"))
 
 
-# ------------------------------------------------------------ schéma Claude
+# ------------------------------------------------------------ schéma de sortie
 class Partie(BaseModel):
     nom: Optional[str] = None
     nif: Optional[str] = None

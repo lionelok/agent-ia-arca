@@ -5,8 +5,8 @@ par `_` ou `.`) sont indexés au démarrage et à chaque appel de /api/base/rech
 
 Deux modes :
 - "complet"   : la base est petite (< MAX_FULL_MB et < MAX_FULL_PAGES). Les PDF
-                sont envoyés tels quels à Claude (lecture native, y compris des
-                PDF scannés) et mis en cache (prompt caching) : chaque question
+                sont envoyés tels quels au modèle (lecture native, y compris des
+                PDF scannés) ; OpenAI met le préfixe en cache automatiquement : chaque question
                 profite de toute la base pour un coût réduit.
 - "recherche" : la base est trop grosse. Le texte de chaque page est extrait
                 et seules les pages les plus pertinentes pour la question sont
@@ -152,30 +152,18 @@ class KnowledgeBase:
         return [p for _, p in scored[:k]]
 
     # ---------------------------------------------------------- API payloads
-    def document_blocks(self, query: str = "", citations: bool = True) -> list[dict]:
-        """Blocs `document` à placer dans un message utilisateur."""
+    def document_blocks(self, query: str = "") -> list[dict]:
+        """Parties `input_file` / `input_text` (API Responses d'OpenAI) à placer dans un message utilisateur."""
         blocks: list[dict] = []
         if self.mode == "complet":
             for d in self.docs:
                 data = base64.standard_b64encode(d.path.read_bytes()).decode()
-                block = {
-                    "type": "document",
-                    "source": {"type": "base64", "media_type": "application/pdf", "data": data},
-                    "title": d.rel,
-                }
-                if citations:
-                    block["citations"] = {"enabled": True}
-                blocks.append(block)
+                blocks.append({
+                    "type": "input_file",
+                    "filename": d.rel.replace("/", "__"),
+                    "file_data": "data:application/pdf;base64," + data,
+                })
         elif self.mode == "recherche":
             for p in self.search(query):
-                block = {
-                    "type": "document",
-                    "source": {"type": "text", "media_type": "text/plain", "data": p.text},
-                    "title": f"{p.doc} — page {p.number}",
-                }
-                if citations:
-                    block["citations"] = {"enabled": True}
-                blocks.append(block)
-        if blocks:
-            blocks[-1]["cache_control"] = {"type": "ephemeral"}
+                blocks.append({"type": "input_text", "text": f"[Document : {p.doc} — page {p.number}]\n{p.text}"})
         return blocks
