@@ -60,6 +60,8 @@ def fake_create(**kw):
 
 main.client = NS(responses=NS(stream=fake_stream, create=fake_create))
 http = TestClient(main.app)
+ADMIN_TEST = {"id": "00000000-0000-0000-0000-000000000001", "email": "admin@test.cd", "role": "admin"}
+main.app.dependency_overrides[main.utilisateur] = lambda: ADMIN_TEST  # authentification testée dans test_auth_admin.py
 
 
 def test_chat_streams_text_and_usage():

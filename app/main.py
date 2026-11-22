@@ -13,21 +13,21 @@ from pathlib import Path
 
 import openai
 from openai.lib._pydantic import to_strict_json_schema
-from fastapi import FastAPI, File, HTTPException, UploadFile
+import uuid
+from typing import Literal
+
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import UnidentifiedImageError
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .invoice import ExtractionFacture, controles, load_rules, verdict
+from . import parametres, supa
+from .invoice import ExtractionFacture, controles, verdict
 from .knowledge import KnowledgeBase
 from .qr import decode_qr, find_reference, load_references, ref_file_path
-from .prompts import SYSTEM_CHAT, SYSTEM_FACTURE
 
 log = logging.getLogger("agent_fiscal")
-MODEL = os.environ.get("OPENAI_MODEL", "gpt-5")
-EFFORT_CHAT = os.environ.get("EFFORT_CHAT", "medium")
-EFFORT_FACTURE = os.environ.get("EFFORT_FACTURE", "high")
 MAX_UPLOAD_MB = 20
 # Site officiel de la DGI, consultable par l'assistant (recherche web limitée à ce domaine).
 DGI_WEB_SEARCH = {"type": "web_search", "filters": {"allowed_domains": ["dgi.gouv.cd"]}}
@@ -84,21 +84,62 @@ def index():
     return FileResponse(ROOT / "static" / "index.html")
 
 
+# ------------------------------------------------------------ authentification
+def utilisateur(authorization: str | None = Header(None)) -> dict:
+    """Compte connecté (jeton Supabase). Sans Supabase configuré, tout est refusé : le site n'est jamais ouvert."""
+    if not supa.configured():
+        raise HTTPException(503, "Connexion non configurée : définissez SUPABASE_URL, SUPABASE_ANON_KEY "
+                                 "et SUPABASE_SERVICE_ROLE_KEY.")
+    token = authorization[7:].strip() if authorization and authorization[:7].lower() == "bearer " else ""
+    if not token:
+        raise HTTPException(401, "Connexion requise.")
+    try:
+        u = supa.get_user(token)
+        role = supa.get_role(u["id"])
+    except supa.SupabaseError as e:
+        if e.status in (401, 403):
+            raise HTTPException(401, "Session expirée, reconnectez-vous.")
+        log.warning("vérification de session : %s", e.message)
+        raise HTTPException(503, "Service de connexion indisponible, réessayez.")
+    return {"id": u["id"], "email": u.get("email"), "role": role}
+
+
+def administrateur(u: dict = Depends(utilisateur)) -> dict:
+    if u["role"] != "admin":
+        raise HTTPException(403, "Réservé aux administrateurs.")
+    return u
+
+
+CONNECTE = [Depends(utilisateur)]
+ADMIN = [Depends(administrateur)]
+
+
+@app.get("/api/config")
+def config_publique():
+    """URL et clé publique (anon) de Supabase, pour la connexion depuis le navigateur."""
+    return {"auth_configuree": supa.configured(), **supa.public_config()}
+
+
+@app.get("/api/moi")
+def moi(u: dict = Depends(utilisateur)):
+    return u
+
+
 # ------------------------------------------------------- base de connaissances
-@app.get("/api/base")
+@app.get("/api/base", dependencies=CONNECTE)
 def base_status():
     return kb.status()
 
 
-@app.post("/api/base/recharger")
+@app.post("/api/base/recharger", dependencies=ADMIN)
 def base_reload():
     kb.reload()
     return kb.status()
 
 
-@app.get("/api/regles")
+@app.get("/api/regles", dependencies=CONNECTE)
 def regles():
-    return load_rules()
+    return parametres.current().regles_facture
 
 
 # ----------------------------------------------------------------- assistant
@@ -147,20 +188,22 @@ def _build_messages(history: list[ChatMessage]) -> list[dict]:
     return msgs
 
 
-@app.post("/api/chat")
+@app.post("/api/chat", dependencies=CONNECTE)
 def chat(req: ChatRequest):
     messages = _build_messages(req.messages)
+    p = parametres.current()
+    outils = {"tools": [DGI_WEB_SEARCH]} if p.recherche_dgi else {}
 
     def gen():
         try:
             refus = False
             with get_client().responses.stream(
-                model=MODEL,
+                model=p.model,
                 max_output_tokens=16000,
-                instructions=SYSTEM_CHAT,
-                reasoning={"effort": EFFORT_CHAT},
-                tools=[DGI_WEB_SEARCH],
+                instructions=p.instructions_chat,
+                reasoning={"effort": p.effort_chat},
                 input=messages,
+                **outils,
             ) as stream:
                 for event in stream:
                     if event.type == "response.output_text.delta":
@@ -195,7 +238,7 @@ def chat(req: ChatRequest):
 
 
 # ------------------------------------------------------ vérification facture
-@app.post("/api/verifier-facture")
+@app.post("/api/verifier-facture", dependencies=CONNECTE)
 async def verifier_facture(fichier: UploadFile = File(...)):
     data = await fichier.read()
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
@@ -216,12 +259,13 @@ async def verifier_facture(fichier: UploadFile = File(...)):
         facture_block,
         {"type": "input_text", "text": "Contrôle cette facture selon tes instructions."},
     ]
+    p = parametres.current()
     try:
         resp = get_client().responses.create(
-            model=MODEL,
+            model=p.model,
             max_output_tokens=16000,
-            instructions=SYSTEM_FACTURE,
-            reasoning={"effort": EFFORT_FACTURE},
+            instructions=p.instructions_facture,
+            reasoning={"effort": p.effort_facture},
             text={"format": {"type": "json_schema", "name": "extraction_facture",
                              "schema": FACTURE_SCHEMA, "strict": True}},
             input=[{"role": "user", "content": content}],
@@ -236,7 +280,7 @@ async def verifier_facture(fichier: UploadFile = File(...)):
         raise HTTPException(422, "La facture n'a pas pu être analysée. Essayez un scan plus net.")
 
     ext = parsed.model_dump()
-    auto = controles(ext) if ext["est_une_facture"] else []
+    auto = controles(ext, p.regles_facture) if ext["est_une_facture"] else []
     ia = [{**p, "source": "analyse_ia"} for p in ext.pop("analyse")]
     tous = auto + ia
     return {"fichier": fichier.filename, "base_mode": kb.mode, **verdict(tous),
@@ -244,7 +288,7 @@ async def verifier_facture(fichier: UploadFile = File(...)):
 
 
 # ------------------------------------------------ vérification par QR code
-@app.post("/api/verifier-qr")
+@app.post("/api/verifier-qr", dependencies=CONNECTE)
 async def verifier_qr(fichier: UploadFile = File(...)):
     """SIMULATION : compare le QR code au registre local (l'API DGI n'est pas encore disponible)."""
     data = await fichier.read()
@@ -267,10 +311,91 @@ async def verifier_qr(fichier: UploadFile = File(...)):
             "facture": facture, "image_url": image_url}
 
 
-@app.get("/api/factures-certifiees/{ref_id}/image")
+@app.get("/api/factures-certifiees/{ref_id}/image", dependencies=CONNECTE)
 def facture_certifiee_image(ref_id: int):
     refs = load_references()
     path = ref_file_path(refs[ref_id].get("facture_image")) if 0 <= ref_id < len(refs) else None
     if not path:
         raise HTTPException(404, "Image introuvable.")
     return FileResponse(path)
+
+
+# ------------------------------------------------------------ administration
+TRADUCTIONS = {  # messages Supabase les plus courants, affichés aux administrateurs
+    "already been registered": "Un compte existe déjà avec cette adresse e-mail.",
+    "User not found": "Compte introuvable.",
+    "Password should be": "Mot de passe trop faible.",
+}
+
+
+def _supa_http(e: supa.SupabaseError) -> HTTPException:
+    msg = next((fr for en, fr in TRADUCTIONS.items() if en in e.message), e.message)
+    return HTTPException(e.status if 400 <= e.status < 500 else 502, msg)
+
+
+@app.get("/api/admin/parametres", dependencies=ADMIN)
+def admin_parametres():
+    return {"valeurs": parametres.current().model_dump(), "defauts": parametres.defaults()}
+
+
+@app.put("/api/admin/parametres")
+def admin_parametres_enregistrer(p: parametres.Parametres, u: dict = Depends(administrateur)):
+    try:
+        supa.save_settings(p.model_dump(), u["id"])
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    parametres.invalidate()
+    return parametres.current().model_dump()
+
+
+Role = Literal["user", "admin"]
+EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class NouvelUtilisateur(BaseModel):
+    email: str = Field(pattern=EMAIL, max_length=254)
+    password: str = Field(min_length=8, max_length=72)
+    role: Role = "user"
+
+
+class ModifUtilisateur(BaseModel):
+    role: Role | None = None
+    password: str | None = Field(None, min_length=8, max_length=72)
+
+
+@app.get("/api/admin/utilisateurs", dependencies=ADMIN)
+def admin_utilisateurs():
+    try:
+        return supa.list_users()
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+
+
+@app.post("/api/admin/utilisateurs", dependencies=ADMIN, status_code=201)
+def admin_creer_utilisateur(n: NouvelUtilisateur):
+    try:
+        return supa.create_user(n.email.strip().lower(), n.password, n.role)
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+
+
+@app.patch("/api/admin/utilisateurs/{user_id}")
+def admin_modifier_utilisateur(user_id: uuid.UUID, m: ModifUtilisateur, u: dict = Depends(administrateur)):
+    if str(user_id) == u["id"] and m.role == "user":
+        raise HTTPException(400, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.")
+    try:
+        supa.update_user(str(user_id), role=m.role, password=m.password)
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    return {"ok": True}
+
+
+@app.delete("/api/admin/utilisateurs/{user_id}")
+def admin_supprimer_utilisateur(user_id: uuid.UUID, u: dict = Depends(administrateur)):
+    if str(user_id) == u["id"]:
+        raise HTTPException(400, "Vous ne pouvez pas supprimer votre propre compte.")
+    try:
+        supa.delete_user(str(user_id))
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    return {"ok": True}
