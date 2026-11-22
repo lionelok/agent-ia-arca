@@ -49,6 +49,23 @@ scripts/generer_modeles.py   Régénère le modèle de fiche et la facture de te
 tests/                Tests hors ligne (client OpenAI simulé) : python -m pytest tests
 ```
 
+## Comptes et administration (Supabase)
+
+Il faut un compte pour utiliser le site. Les administrateurs ont en plus un onglet **Administration** :
+- **Utilisateurs** : créer un compte (e-mail et mot de passe temporaire), changer le rôle (utilisateur / administrateur),
+  réinitialiser un mot de passe, supprimer un compte. Un administrateur ne peut ni se retirer ses droits ni supprimer son propre compte.
+- **Paramètres de l'agent** : modèle OpenAI, niveaux d'effort, recherche sur dgi.gouv.cd, instructions de l'agent et règles
+  de facture (JSON). Enregistrés dans Supabase, ils remplacent les valeurs par défaut (variables d'environnement,
+  `app/prompts.py`, `config/regles_facture.json`) et s'appliquent sous 30 s.
+
+Mise en place :
+1. Dans Supabase → **SQL Editor**, exécuter `supabase/schema.sql` (tables `profiles` et `agent_settings`).
+2. Dans **Authentication → Sign In / Providers**, désactiver *Allow new users to sign up* : seuls les administrateurs créent les comptes.
+3. Créer le premier compte dans **Authentication → Users → Add user**, puis exécuter
+   `update public.profiles set role = 'admin' where email = '…';`
+4. Renseigner `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` dans `.env` et sur Vercel
+   (Settings → Environment Variables), puis redéployer. Sans ces variables, le site refuse tout accès.
+
 ## Vérification par QR code (simulation)
 
 En attendant l'API de vérification de la DGI, l'onglet *Vérifier une facture* accepte une photo du QR code et la

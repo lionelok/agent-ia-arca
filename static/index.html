@@ -15,7 +15,7 @@
 --brand:#4da3ff;--brand-ink:#06162b;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8a8f;--ko-bg:#3a1418;--warn:#f7d618;--warn-bg:#352d08}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
 header{padding:14px 16px;color:var(--hdr-ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:relative;
-background:linear-gradient(118deg,var(--hdr) 0 62%,var(--rdc-yellow) 62% 63.2%,var(--rdc-red) 63.2% 67.5%,var(--rdc-yellow) 67.5% 68.7%,var(--rdc-blue) 68.7%)}
+background:linear-gradient(118deg,var(--hdr) 0 42%,var(--rdc-yellow) 42% 43.2%,var(--rdc-red) 43.2% 47.5%,var(--rdc-yellow) 47.5% 48.7%,var(--rdc-blue) 48.7%)}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--rdc-blue) 0 33.3%,var(--rdc-yellow) 33.3% 66.6%,var(--rdc-red) 66.6%)}
 header h1{font-size:19px;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:.2px}header .star{color:var(--rdc-yellow);font-size:22px;line-height:1}
 header small{color:#cfe0f5}
@@ -56,14 +56,40 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
 .thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
 .thumb button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ko);color:#fff;cursor:pointer;font-size:16px;line-height:1}
 .msg.user img{max-width:min(220px,100%);border-radius:6px;display:block;margin-bottom:6px}
+#login{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg)}
+#login[hidden]{display:none}#login .card{width:100%;max-width:380px;border-top:4px solid var(--rdc-yellow);margin:0}
+#login h2{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:8px}#login form{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.userbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe0f5}.userbox[hidden]{display:none}
+.userbox button{border:1px solid rgba(255,255,255,.45);background:rgba(4,26,56,.55);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;width:100%;flex:none}
+#p-form>label{margin-top:12px}.row-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+button.ghost{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+button.ghost.danger{color:var(--ko)}button.ghost:disabled{cursor:not-allowed}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
 @media (max-width:600px){nav{margin-left:0;width:100%}nav button{flex:1}.msg{max-width:100%}
-textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
+textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
+#u-list tr:first-child{display:none}#u-list tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
+#u-list td{border:0;padding:0}#u-list td:first-child,#u-list td:last-child{grid-column:1/-1}#u-list td:nth-child(3)::before{content:"Connexion : "} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
 </style>
 </head>
 <body>
+<div id="login" hidden>
+  <div class="card">
+    <h2><span style="color:var(--rdc-yellow)" aria-hidden="true">★</span>Agent Fiscal RDC</h2>
+    <p class="muted" style="margin:0">Connectez-vous pour utiliser l'assistant.</p>
+    <form id="l-form">
+      <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
+      <label>Mot de passe<input id="l-pw" type="password" autocomplete="current-password" required></label>
+      <button class="primary" id="l-go">Se connecter</button>
+      <p id="l-err" class="s-non_conforme" role="alert" style="margin:0;background:none"></p>
+    </form>
+    <p class="muted" style="font-size:12px;margin:12px 0 0">Pas de compte ou mot de passe oublié ? Demandez à un administrateur.</p>
+  </div>
+</div>
 <header>
   <h1><span class="star" aria-hidden="true">★</span>Agent Fiscal RDC</h1><small>Régime fiscal · TVA · Factures normalisées (DGI)</small>
-  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="facture" hidden>Vérifier une facture</button><button data-tab="base">Base de connaissances</button></nav>
+  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="facture" hidden>Vérifier une facture</button><button data-tab="base">Base de connaissances</button><button data-tab="admin" hidden>Administration</button></nav>
+  <div class="userbox" id="userbox" hidden><span id="u-email"></span><button id="logout">Déconnexion</button></div>
 </header>
 <main>
 <section id="assistant" class="tab on">
@@ -114,11 +140,80 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main
     <div id="kb"></div>
   </div>
 </section>
+
+<section id="admin" class="tab">
+  <div class="card">
+    <strong>Utilisateurs</strong>
+    <form id="u-add" class="row-wrap" style="margin:12px 0 6px">
+      <label style="flex:2 1 200px">E-mail<input id="u-new-email" type="email" autocomplete="off" required></label>
+      <label style="flex:1 1 170px">Mot de passe temporaire<input id="u-new-pw" type="text" minlength="8" autocomplete="new-password" required></label>
+      <label style="flex:0 1 150px">Rôle<select id="u-new-role"><option value="user">Utilisateur</option><option value="admin">Administrateur</option></select></label>
+      <button class="primary">Ajouter</button>
+    </form>
+    <p id="u-msg" class="muted" role="status"></p>
+    <div class="scroll" id="u-list"></div>
+  </div>
+  <div class="card">
+    <strong>Paramètres de l'agent</strong>
+    <form id="p-form">
+      <div class="grid" style="margin-top:12px">
+        <label>Modèle OpenAI<input id="p-model" maxlength="100" required></label>
+        <label>Effort — assistant<select id="p-effort_chat"></select></label>
+        <label>Effort — vérification de facture<select id="p-effort_facture"></select></label>
+        <label class="check"><input type="checkbox" id="p-recherche_dgi"> Recherche sur dgi.gouv.cd</label>
+      </div>
+      <label>Instructions de l'assistant<textarea id="p-instructions_chat" class="code" rows="12" required></textarea></label>
+      <label>Instructions de la vérification de facture<textarea id="p-instructions_facture" class="code" rows="10" required></textarea></label>
+      <label>Règles de facture (JSON)<textarea id="p-regles_facture" class="code" rows="14" spellcheck="false" required></textarea></label>
+      <div class="row-wrap" style="margin-top:12px"><button class="primary">Enregistrer</button><button type="button" class="ghost" id="p-defaults">Rétablir les valeurs par défaut</button></div>
+      <p id="p-msg" class="muted" role="status"></p>
+    </form>
+  </div>
+</section>
 </main>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>DOMPurify.sanitize(marked.parse(t||''));
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.tab).classList.add('on');if(b.dataset.tab==='base')loadKb();});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.tab).classList.add('on');if(b.dataset.tab==='base')loadKb();if(b.dataset.tab==='admin')loadAdmin();});
+
+// ---------------- connexion : Supabase Auth appelé depuis le navigateur ; le serveur vérifie le jeton à chaque requête
+let CFG=null,sess=null,me=null,refreshing=null;const SKEY='agentFiscalSession';
+function saveSess(s){sess=s;try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY);}catch{}}
+try{sess=JSON.parse(localStorage.getItem(SKEY)||'null');}catch{sess=null;}
+async function authToken(grant,body){
+  const r=await fetch(`${CFG.supabase_url}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:CFG.supabase_anon_key,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(r.status===400&&grant==='password'?'E-mail ou mot de passe incorrect.':(j.error_description||j.msg||'Connexion impossible.'));
+  saveSess({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()/1000+(j.expires_in||3600)});
+}
+const refresh=()=>refreshing??=authToken('refresh_token',{refresh_token:sess.refresh_token}).finally(()=>refreshing=null);
+function showLogin(msg){$('#login').hidden=false;$('#l-err').textContent=msg||'';}
+function expire(){saveSess(null);showLogin('Session expirée, reconnectez-vous.');throw new Error('Session expirée, reconnectez-vous.');}
+async function api(path,opts={}){
+  if(!sess)expire();
+  if(sess.expires_at-60<Date.now()/1000){try{await refresh();}catch{expire();}}
+  const go=()=>fetch(path,{...opts,headers:{...(opts.headers||{}),Authorization:`Bearer ${sess.access_token}`}});
+  let r=await go();
+  if(r.status===401){try{await refresh();r=await go();}catch{}}
+  if(r.status===401)expire();
+  return r;
+}
+async function afterLogin(){
+  try{const r=await api('/api/moi');const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);me=j;}
+  catch(e){showLogin(e.message);return;}
+  $('#login').hidden=true;$('#userbox').hidden=false;$('#u-email').textContent=me.email;
+  const admin=me.role==='admin';$('nav [data-tab=admin]').hidden=!admin;$('#reload').hidden=!admin;
+}
+$('#l-form').onsubmit=async e=>{e.preventDefault();$('#l-go').disabled=true;$('#l-err').textContent='';
+  try{await authToken('password',{email:$('#l-email').value.trim(),password:$('#l-pw').value});$('#l-pw').value='';await afterLogin();}
+  catch(err){$('#l-err').textContent=err.message;}
+  $('#l-go').disabled=false;};
+$('#logout').onclick=()=>{const s=sess;saveSess(null);
+  if(s)fetch(`${CFG.supabase_url}/auth/v1/logout`,{method:'POST',headers:{apikey:CFG.supabase_anon_key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
+  location.reload();};
+(async()=>{try{CFG=await(await fetch('/api/config')).json();}catch{CFG=null;}
+  if(!CFG?.auth_configuree){showLogin("Connexion non configurée sur le serveur. Contactez l'administrateur.");$('#l-go').disabled=true;return;}
+  if(sess)afterLogin();else showLogin();})();
 
 // ---------------- assistant
 const history=[];
@@ -140,7 +235,7 @@ async function ask(text,images=[]){
   history.push({role:'user',content:text,images}); bubble('user',images.map((u,i)=>`<img src="${u}" alt="Photo ${i+1}">`).join('')+esc(text));
   const box=bubble('bot','<span class="muted">Recherche dans la base…</span>'); let acc='';
   try{
-    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
+    const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
     if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
@@ -179,7 +274,7 @@ const LBL={conforme:'Conforme',non_conforme:'Non conforme',a_verifier:'À vérif
 async function verify(f){
   $('#f-status').textContent=`Analyse de « ${f.name} » en cours (30 s à 2 min)…`;$('#f-result').innerHTML='';
   const fd=new FormData();fd.append('fichier',f);
-  try{const r=await fetch('/api/verifier-facture',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+  try{const r=await api('/api/verifier-facture',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
     $('#f-status').textContent='';const x=j.extraction,cls={'CONFORME':'s-conforme','NON CONFORME':'s-non_conforme','À VÉRIFIER':'s-a_verifier'}[j.verdict];
     const lignes=(x.lignes||[]).map(l=>`<tr><td>${esc(l.designation)}</td><td>${l.quantite??''}</td><td>${l.prix_unitaire_ht??''}</td><td>${l.taux_tva??''}</td><td>${l.montant_ht??''}</td></tr>`).join('');
     const ctl=j.controles.map(c=>`<tr><td>${esc(c.point)}</td><td><span class="badge s-${c.statut}">${LBL[c.statut]}</span></td><td>${esc(c.explication)}${c.reference?`<br><span class="muted">Réf. : ${esc(c.reference)}</span>`:''}</td><td class="muted">${c.source==='analyse_ia'?'IA':'Calcul'}</td></tr>`).join('');
@@ -204,24 +299,70 @@ qrFile.onchange=()=>qrFile.files[0]&&verifyQr(qrFile.files[0]);
 async function verifyQr(f){
   const out=$('#qr-result');out.innerHTML=`<p class="muted">Lecture de « ${esc(f.name)} »…</p>`;
   const fd=new FormData();fd.append('fichier',f);
-  try{const r=await fetch('/api/verifier-qr',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+  try{const r=await api('/api/verifier-qr',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
     const cls={certifiee:'s-conforme',non_trouvee:'s-non_conforme',illisible:'s-a_verifier'}[j.statut];
     const lbl={certifiee:'CERTIFIÉE',non_trouvee:'NON TROUVÉE',illisible:'QR ILLISIBLE'}[j.statut];
     const rows=Object.entries(j.facture||{}).map(([k,v])=>`<tr><td class="muted">${esc(k.replace(/_/g,' '))}</td><td>${esc(v)}</td></tr>`).join('');
     out.innerHTML=`<span class="verdict ${cls}">${lbl}</span> <span class="muted">${esc(j.message)}</span>
       ${j.qr?`<p class="muted" style="font-size:13px;word-break:break-all">QR lu : <code>${esc(j.qr)}</code></p>`:''}
       ${rows?`<table class="ctl">${rows}</table>`:''}
-      ${j.image_url?`<img src="${esc(j.image_url)}" alt="Image de la facture certifiée" style="max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px">`:''}`;
+      ${j.image_url?`<img id="qr-img" alt="Image de la facture certifiée" style="max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px">`:''}`;
+    // image protégée : chargée avec le jeton de session
+    if(j.image_url)api(j.image_url).then(r=>r.ok?r.blob():null).then(b=>{if(b)$('#qr-img').src=URL.createObjectURL(b);}).catch(()=>{});
   }catch(e){out.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
 }
 
 // ---------------- base
-async function loadKb(reload){const r=await fetch(reload?'/api/base/recharger':'/api/base',{method:reload?'POST':'GET'});const j=await r.json();
+async function loadKb(reload){let j;try{const r=await api(reload?'/api/base/recharger':'/api/base',{method:reload?'POST':'GET'});j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);}
+  catch(e){$('#kb').innerHTML=`<p class="s-non_conforme">${esc(e.message)}</p>`;return;}
   const rows=j.documents.map(d=>`<tr><td>${esc(d.fichier)}</td><td>${d.pages}</td><td>${d.taille_ko} Ko</td><td>${d.texte_extractible?'oui':'<span class="badge s-a_verifier">scan</span>'}</td></tr>`).join('');
   $('#kb').innerHTML=`<p class="muted">Mode : <b>${j.mode}</b> · ${j.nb_documents} document(s) · ${j.nb_pages} pages · ${j.taille_mo} Mo<br>Dossier : <code>${esc(j.dossier)}</code></p>
   ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th></tr>${rows}</table></div>`:'<p>Aucun PDF. Ajoutez les textes DGI dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
   ${j.erreurs.map(e=>`<p class="s-non_conforme">${esc(e)}</p>`).join('')}`;}
 $('#reload').onclick=()=>loadKb(true);
+
+// ---------------- administration (réservée aux admins ; le serveur vérifie aussi le rôle)
+const EFFORTS=['minimal','low','medium','high'];
+['#p-effort_chat','#p-effort_facture'].forEach(s=>$(s).innerHTML=EFFORTS.map(e=>`<option>${e}</option>`).join(''));
+const JSONH={'Content-Type':'application/json'};
+const errText=j=>Array.isArray(j.detail)?j.detail.map(d=>`${(d.loc||[]).slice(-1)[0]} : ${d.msg}`).join(' · '):j.detail;
+async function call(path,opts){const r=await api(path,opts);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j)||r.statusText);return j;}
+function say(sel,text,kind){const el=$(sel);el.className=kind==='ko'?'s-non_conforme':kind==='ok'?'s-conforme':'muted';el.style.background='none';el.textContent=text;}
+function loadAdmin(){loadUsers();loadParams();}
+let pDefaults=null;
+function fillParams(v){$('#p-model').value=v.model;$('#p-effort_chat').value=v.effort_chat;$('#p-effort_facture').value=v.effort_facture;
+  $('#p-recherche_dgi').checked=v.recherche_dgi;$('#p-instructions_chat').value=v.instructions_chat;$('#p-instructions_facture').value=v.instructions_facture;
+  $('#p-regles_facture').value=JSON.stringify(v.regles_facture,null,2);}
+async function loadParams(){try{const j=await call('/api/admin/parametres');pDefaults=j.defauts;fillParams(j.valeurs);say('#p-msg','');}catch(e){say('#p-msg',e.message,'ko');}}
+$('#p-form').onsubmit=async e=>{e.preventDefault();let regles;
+  try{regles=JSON.parse($('#p-regles_facture').value);}catch{say('#p-msg','Règles de facture : JSON invalide (vérifiez les virgules et guillemets).','ko');return;}
+  const body={model:$('#p-model').value.trim(),effort_chat:$('#p-effort_chat').value,effort_facture:$('#p-effort_facture').value,recherche_dgi:$('#p-recherche_dgi').checked,
+    instructions_chat:$('#p-instructions_chat').value,instructions_facture:$('#p-instructions_facture').value,regles_facture:regles};
+  try{fillParams(await call('/api/admin/parametres',{method:'PUT',headers:JSONH,body:JSON.stringify(body)}));say('#p-msg','Paramètres enregistrés : ils s\'appliquent aux prochaines questions (sous 30 s).','ok');}
+  catch(err){say('#p-msg',err.message,'ko');}};
+$('#p-defaults').onclick=()=>{if(!pDefaults)return;fillParams(pDefaults);say('#p-msg','Valeurs par défaut chargées dans le formulaire : cliquez sur « Enregistrer » pour les appliquer.');};
+const fmtDate=d=>d?new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'}):'jamais';
+async function loadUsers(){try{const list=await call('/api/admin/utilisateurs');
+    $('#u-list').innerHTML=`<table class="ctl"><tr><th>E-mail</th><th>Rôle</th><th>Dernière connexion</th><th></th></tr>${list.map(u=>{const self=me&&u.id===me.id;
+      return `<tr data-id="${esc(u.id)}" data-email="${esc(u.email)}"><td>${esc(u.email)}${self?' <span class="badge s-conforme">vous</span>':''}</td>
+      <td><select data-act="role" aria-label="Rôle de ${esc(u.email)}" ${self?'disabled':''}><option value="user" ${u.role==='user'?'selected':''}>Utilisateur</option><option value="admin" ${u.role==='admin'?'selected':''}>Administrateur</option></select></td>
+      <td class="muted">${fmtDate(u.derniere_connexion)}</td>
+      <td style="white-space:nowrap"><button type="button" class="ghost" data-act="pw">Mot de passe</button> <button type="button" class="ghost danger" data-act="del" ${self?'disabled':''}>Supprimer</button></td></tr>`;}).join('')}</table>`;}
+  catch(e){say('#u-msg',e.message,'ko');}}
+$('#u-add').onsubmit=async e=>{e.preventDefault();
+  try{const u=await call('/api/admin/utilisateurs',{method:'POST',headers:JSONH,body:JSON.stringify({email:$('#u-new-email').value.trim(),password:$('#u-new-pw').value,role:$('#u-new-role').value})});
+    $('#u-add').reset();say('#u-msg',`Compte créé pour ${u.email}. Communiquez-lui son mot de passe temporaire.`,'ok');loadUsers();}
+  catch(err){say('#u-msg',err.message,'ko');}};
+$('#u-list').onchange=async e=>{if(e.target.dataset.act!=='role')return;const tr=e.target.closest('tr');
+  try{await call(`/api/admin/utilisateurs/${tr.dataset.id}`,{method:'PATCH',headers:JSONH,body:JSON.stringify({role:e.target.value})});say('#u-msg',`Rôle de ${tr.dataset.email} modifié.`,'ok');}
+  catch(err){say('#u-msg',err.message,'ko');loadUsers();}};
+$('#u-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const tr=b.closest('tr'),id=tr.dataset.id,email=tr.dataset.email;
+  try{if(b.dataset.act==='pw'){const pw=prompt(`Nouveau mot de passe pour ${email} (8 caractères minimum) :`);if(!pw)return;
+      if(pw.length<8){say('#u-msg','Le mot de passe doit faire au moins 8 caractères.','ko');return;}
+      await call(`/api/admin/utilisateurs/${id}`,{method:'PATCH',headers:JSONH,body:JSON.stringify({password:pw})});say('#u-msg',`Mot de passe de ${email} modifié. Communiquez-le à la personne.`,'ok');}
+    else if(b.dataset.act==='del'){if(!confirm(`Supprimer définitivement le compte ${email} ?`))return;
+      await call(`/api/admin/utilisateurs/${id}`,{method:'DELETE'});say('#u-msg',`Compte ${email} supprimé.`,'ok');loadUsers();}}
+  catch(err){say('#u-msg',err.message,'ko');}};
 </script>
 </body>
 </html>
