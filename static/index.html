@@ -33,7 +33,13 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.muted{color:var(--muted)}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--brand)}
 .scroll{overflow-x:auto}
-@media (max-width:600px){nav{margin-left:0;width:100%}nav button{flex:1}.msg{max-width:100%}}
+.attach{min-width:46px;font-size:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs:not(:empty){margin-bottom:8px}.thumb{position:relative}
+.thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ko);color:#fff;cursor:pointer;font-size:16px;line-height:1}
+.msg.user img{max-width:min(220px,100%);border-radius:6px;display:block;margin-bottom:6px}
+@media (max-width:600px){nav{margin-left:0;width:100%}nav button{flex:1}.msg{max-width:100%}
+textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */ main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
 </style>
 </head>
 <body>
@@ -62,8 +68,9 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
       <button>Quelles sanctions pour défaut de facture normalisée ?</button>
     </div>
     <div id="fil"></div>
-    <form class="row" id="chat-form"><textarea id="q" placeholder="Posez votre question fiscale…"></textarea><button class="primary" id="send">Envoyer</button></form>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances. Elles ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.</p>
+    <div class="thumbs" id="thumbs"></div>
+    <form class="row" id="chat-form"><button type="button" class="attach" id="attach" aria-label="Joindre une photo" title="Joindre une photo (appareil photo ou galerie)">📷</button><input type="file" id="photo" accept="image/*" multiple hidden><textarea id="q" placeholder="Posez votre question fiscale ou joignez une photo…"></textarea><button class="primary" id="send">Envoyer</button></form>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances et le site de la DGI. Elles ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.</p>
   </div>
 </section>
 
@@ -73,6 +80,12 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
     <p class="muted" id="f-status"></p>
   </div>
   <div id="f-result"></div>
+  <div class="card">
+    <strong>Vérifier par QR code</strong> <span class="badge s-a_verifier">Simulation</span>
+    <p class="muted" style="margin:6px 0 10px;font-size:13px">En attendant l'API de la DGI, le QR code est comparé au registre local des factures certifiées.</p>
+    <div class="drop" id="qr-drop">Déposez la photo du QR code (PNG, JPEG) ou cliquez pour choisir<input type="file" id="qr-file" accept="image/png,image/jpeg,image/webp" hidden></div>
+    <div id="qr-result" style="margin-top:10px"></div>
+  </div>
 </section>
 
 <section id="base" class="tab">
@@ -90,9 +103,21 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.query
 // ---------------- assistant
 const history=[];
 function bubble(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('#fil').appendChild(d);$('#fil').scrollTop=1e9;return d;}
-async function ask(text){
-  if(!text.trim())return; $('#send').disabled=true;
-  history.push({role:'user',content:text}); bubble('user',esc(text));
+// Photos : le sélecteur du téléphone propose appareil photo ou galerie ; réduites avant envoi (réseau mobile).
+const pending=[],MAX_PHOTOS=4;
+async function shrink(file){const url=URL.createObjectURL(file);
+  try{const img=new Image();img.src=url;await img.decode();const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.85);}finally{URL.revokeObjectURL(url);}}
+function renderThumbs(){$('#thumbs').innerHTML=pending.map((u,i)=>`<span class="thumb"><img src="${u}" alt="Photo ${i+1}"><button type="button" data-i="${i}" aria-label="Retirer la photo ${i+1}">×</button></span>`).join('');}
+$('#thumbs').onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){pending.splice(+i,1);renderThumbs();}};
+$('#attach').onclick=()=>$('#photo').click();
+$('#photo').onchange=async()=>{for(const f of $('#photo').files){if(pending.length>=MAX_PHOTOS){alert(`${MAX_PHOTOS} photos maximum par message.`);break;}
+    try{pending.push(await shrink(f));}catch{alert(`Impossible de lire « ${f.name} ». Essayez une photo JPEG ou PNG.`);}}
+  $('#photo').value='';renderThumbs();};
+async function ask(text,images=[]){
+  if(!text.trim()&&!images.length)return; $('#send').disabled=true;
+  history.push({role:'user',content:text,images}); bubble('user',images.map((u,i)=>`<img src="${u}" alt="Photo ${i+1}">`).join('')+esc(text));
   const box=bubble('bot','<span class="muted">Recherche dans la base…</span>'); let acc='';
   try{
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
@@ -104,14 +129,15 @@ async function ask(text){
         if(ev==='delta'){acc+=data;box.innerHTML=md(acc);$('#fil').scrollTop=1e9;}
         else if(ev==='erreur'){box.innerHTML+=`<p class="s-non_conforme">${esc(data)}</p>`;}
         else if(ev==='fin'&&data.sources.length){const seen=new Set();const items=data.sources.filter(s=>{const k=s.document+s.page;if(seen.has(k))return false;seen.add(k);return true;})
-          .map(s=>`<li title="${esc(s.extrait)}">${esc(s.document)}${s.page?' — p. '+s.page:''}</li>`).join('');box.innerHTML+=`<div class="sources">Sources :<ul>${items}</ul></div>`;}
+          .map(s=>`<li title="${esc(s.extrait)}">${/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>`:esc(s.document)}${s.page?' — p. '+s.page:''}</li>`).join('');box.innerHTML+=`<div class="sources">Sources :<ul>${items}</ul></div>`;}
       }}
     history.push({role:'assistant',content:acc||'(pas de réponse)'});
-  }catch(e){box.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;history.pop();}
+  }catch(e){box.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;history.pop();pending.push(...images);renderThumbs();}
   $('#send').disabled=false;
 }
-$('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').value='';ask(t);};
-$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#chat-form').requestSubmit();}};
+$('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').value='';const imgs=pending.splice(0);renderThumbs();ask(t,imgs);};
+// Sur téléphone, Entrée = retour à la ligne ; on envoie avec le bouton.
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('#chat-form').requestSubmit();}};
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>ask(b.textContent));
 $('#r-go').onclick=()=>{const ca=$('#r-ca').value;ask(`Détermine mon régime fiscal en RDC et mes obligations (impôts, déclarations, échéances, centre des impôts de rattachement, obligation de facture normalisée).
 - Chiffre d'affaires annuel : ${ca?Number(ca).toLocaleString('fr-FR'):'non précisé'} ${$('#r-dev').value}
@@ -142,6 +168,26 @@ async function verify(f){
       <tr><td colspan="4"><b>Total HT / TVA / TTC</b></td><td><b>${x.total_ht??'?'} / ${x.total_tva??'?'} / ${x.total_ttc??'?'}</b></td></tr></table></div>
       <div class="card scroll"><strong>Contrôles</strong><table class="ctl"><tr><th>Point</th><th>Statut</th><th>Détail</th><th>Origine</th></tr>${ctl}</table></div>`;
   }catch(e){$('#f-status').innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
+}
+
+// ---------------- QR code (simulation)
+const qrDrop=$('#qr-drop'),qrFile=$('#qr-file');
+qrDrop.onclick=()=>qrFile.click();
+qrDrop.ondragover=e=>{e.preventDefault();qrDrop.classList.add('hover');};qrDrop.ondragleave=()=>qrDrop.classList.remove('hover');
+qrDrop.ondrop=e=>{e.preventDefault();qrDrop.classList.remove('hover');if(e.dataTransfer.files[0])verifyQr(e.dataTransfer.files[0]);};
+qrFile.onchange=()=>qrFile.files[0]&&verifyQr(qrFile.files[0]);
+async function verifyQr(f){
+  const out=$('#qr-result');out.innerHTML=`<p class="muted">Lecture de « ${esc(f.name)} »…</p>`;
+  const fd=new FormData();fd.append('fichier',f);
+  try{const r=await fetch('/api/verifier-qr',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+    const cls={certifiee:'s-conforme',non_trouvee:'s-non_conforme',illisible:'s-a_verifier'}[j.statut];
+    const lbl={certifiee:'CERTIFIÉE',non_trouvee:'NON TROUVÉE',illisible:'QR ILLISIBLE'}[j.statut];
+    const rows=Object.entries(j.facture||{}).map(([k,v])=>`<tr><td class="muted">${esc(k.replace(/_/g,' '))}</td><td>${esc(v)}</td></tr>`).join('');
+    out.innerHTML=`<span class="verdict ${cls}">${lbl}</span> <span class="muted">${esc(j.message)}</span>
+      ${j.qr?`<p class="muted" style="font-size:13px;word-break:break-all">QR lu : <code>${esc(j.qr)}</code></p>`:''}
+      ${rows?`<table class="ctl">${rows}</table>`:''}
+      ${j.image_url?`<img src="${esc(j.image_url)}" alt="Image de la facture certifiée" style="max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px">`:''}`;
+  }catch(e){out.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
 }
 
 // ---------------- base
