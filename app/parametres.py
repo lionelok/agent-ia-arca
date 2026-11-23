@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from . import supa
 from .invoice import load_rules
+from .qr import REGEX_DEFAUT
 from .prompts import SYSTEM_CHAT, SYSTEM_FACTURE
 
 log = logging.getLogger("agent_fiscal")
@@ -30,6 +31,17 @@ class Parametres(BaseModel):
     instructions_chat: str = Field(min_length=20, max_length=30000)
     instructions_facture: str = Field(min_length=20, max_length=30000)
     regles_facture: dict
+    verification_qr_mode: Literal["test", "live"]
+    qr_reference_regex: str = Field(max_length=500)
+
+    @field_validator("qr_reference_regex")
+    @classmethod
+    def _motif(cls, m: str) -> str:
+        try:
+            re.compile(m)
+        except re.error:
+            raise ValueError("expression régulière invalide.") from None
+        return m
 
     @field_validator("regles_facture")
     @classmethod
@@ -62,6 +74,8 @@ def defaults() -> dict:
         "instructions_chat": SYSTEM_CHAT,
         "instructions_facture": SYSTEM_FACTURE,
         "regles_facture": load_rules(),
+        "verification_qr_mode": "test",
+        "qr_reference_regex": REGEX_DEFAUT,
     }
 
 

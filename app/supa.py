@@ -67,17 +67,30 @@ def get_user(access_token: str) -> dict:
     return _request("GET", "/auth/v1/user", service=False, token=access_token)
 
 
-def get_role(user_id: str) -> str:
-    rows = _request("GET", f"/rest/v1/profiles?id=eq.{user_id}&select=role", service=True) or []
-    return rows[0]["role"] if rows else "user"
+def _role(r: str | None) -> str:
+    # 'user' : ancien nom du rôle public (avant supabase/migration_002_public_blocage.sql)
+    return "admin" if r == "admin" else "public"
+
+
+def get_profile(user_id: str) -> dict:
+    """Rôle et date de fin de blocage du compte."""
+    try:
+        rows = _request("GET", f"/rest/v1/profiles?id=eq.{user_id}&select=role,banned_until", service=True) or []
+    except SupabaseError as e:
+        if e.status != 400:  # colonne banned_until absente : migration pas encore exécutée
+            raise
+        rows = _request("GET", f"/rest/v1/profiles?id=eq.{user_id}&select=role", service=True) or []
+    row = rows[0] if rows else {}
+    return {"role": _role(row.get("role")), "banned_until": row.get("banned_until")}
 
 
 # ------------------------------------------------------------ gestion des comptes
 def list_users() -> list[dict]:
     users = (_request("GET", "/auth/v1/admin/users?per_page=1000", service=True) or {}).get("users", [])
-    roles = {r["id"]: r["role"] for r in _request("GET", "/rest/v1/profiles?select=id,role", service=True) or []}
-    return sorted(({"id": u["id"], "email": u.get("email"), "role": roles.get(u["id"], "user"),
-                    "cree_le": u.get("created_at"), "derniere_connexion": u.get("last_sign_in_at")}
+    roles = {r["id"]: _role(r["role"]) for r in _request("GET", "/rest/v1/profiles?select=id,role", service=True) or []}
+    return sorted(({"id": u["id"], "email": u.get("email"), "role": roles.get(u["id"], "public"),
+                    "cree_le": u.get("created_at"), "derniere_connexion": u.get("last_sign_in_at"),
+                    "bloque_jusqu_au": u.get("banned_until")}
                    for u in users), key=lambda u: (u["email"] or ""))
 
 
@@ -93,12 +106,28 @@ def create_user(email: str, password: str, role: str) -> dict:
     return {"id": u["id"], "email": email, "role": role}
 
 
-def update_user(user_id: str, *, role: str | None = None, password: str | None = None) -> None:
+# Durées de blocage proposées aux administrateurs (format Supabase ban_duration).
+BLOCAGES = {"24h": "24h", "7j": "168h", "30j": "720h", "banni": "876000h", "aucun": "none"}
+
+
+def update_user(user_id: str, *, role: str | None = None, password: str | None = None,
+                blocage: str | None = None) -> None:
     if password:
         _request("PUT", f"/auth/v1/admin/users/{user_id}", service=True, body={"password": password})
     if role:
         u = _request("GET", f"/auth/v1/admin/users/{user_id}", service=True)
         _set_role(user_id, u.get("email"), role)
+    if blocage:
+        # Supabase refuse alors la connexion et le renouvellement de session ;
+        # la copie dans profiles permet au serveur de refuser aussi les sessions encore ouvertes.
+        u = _request("PUT", f"/auth/v1/admin/users/{user_id}", service=True,
+                     body={"ban_duration": BLOCAGES[blocage]}) or {}
+        try:
+            _request("PATCH", f"/rest/v1/profiles?id=eq.{user_id}", service=True,
+                     body={"banned_until": u.get("banned_until")}, prefer="return=minimal")
+        except SupabaseError as e:
+            if e.status != 400:  # colonne absente avant la migration : le blocage Supabase suffit
+                raise
 
 
 def delete_user(user_id: str) -> None:

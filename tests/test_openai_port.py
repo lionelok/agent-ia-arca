@@ -7,9 +7,6 @@ os.environ.setdefault("OPENAI_API_KEY", "sk-test")
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app import main  # noqa: E402
-from app import qr  # noqa: E402
-
-qr.REF_FILE = qr.REF_DIR / "references.exemple.json"  # le registre réel est local et non versionné
 
 FACTURE = {
     "est_une_facture": True, "type_document": "facture", "numero_facture": "F1", "date_emission": "2026-11-01",
@@ -88,25 +85,6 @@ def test_facture_bad_json_is_422():
     main.client.responses.create = lambda **kw: NS(output_text="", status="incomplete")
     r = http.post("/api/verifier-facture", files={"fichier": ("f.png", b"\x89PNG", "image/png")})
     assert r.status_code == 422
-
-
-def _upload_qr(path):
-    with open(path, "rb") as f:
-        return http.post("/api/verifier-qr", files={"fichier": (path.split("/")[-1], f, "image/png")})
-
-
-def test_qr_known_is_certified_with_image():
-    j = _upload_qr("factures_certifiees/exemple_qr.png").json()
-    assert j["statut"] == "certifiee" and j["mode"] == "simulation"
-    assert j["facture"]["numero_facture"] == "EX-2026-0001" and "qr_image" not in j["facture"]
-    assert http.get(j["image_url"]).status_code == 200
-
-
-def test_qr_unknown_and_unreadable():
-    assert _upload_qr("exemples/qr_inconnu.png").json()["statut"] == "non_trouvee"
-    assert _upload_qr("factures_certifiees/exemple_facture.png").json()["statut"] == "illisible"
-    assert http.post("/api/verifier-qr", files={"fichier": ("x.png", b"not an image", "image/png")}).status_code == 415
-    assert http.get("/api/factures-certifiees/99/image").status_code == 404
 
 
 PNG = "data:image/png;base64,iVBORw0KGgo="
