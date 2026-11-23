@@ -26,10 +26,25 @@ class Faux(BaseHTTPRequestHandler):
                 return self._reply(200, {"id": "u1", "email": "a@b.cd"})
             return self._reply(401, {"msg": "invalid JWT"})
         if self.path.startswith("/rest/v1/profiles?id=eq.u1"):
-            return self._reply(200, [{"role": "admin"}])
+            return self._reply(200, [{"role": "admin", "banned_until": None}])
+        if self.path.startswith("/rest/v1/profiles?id=eq.ancien&select=role,banned_until"):
+            return self._reply(400, {"message": "column profiles.banned_until does not exist"})
+        if self.path.startswith("/rest/v1/profiles?id=eq.ancien"):
+            return self._reply(200, [{"role": "user"}])
         if self.path.startswith("/rest/v1/agent_settings"):
             return self._reply(200, [{"settings": {"model": "m"}}])
         self._reply(404, {"message": "introuvable"})
+
+    def do_PUT(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        seen.append((self.command, self.path, None, json.loads(self.rfile.read(n) or b"null")))
+        self._reply(200, {"id": "u2", "banned_until": "2026-12-01T00:00:00Z"})
+
+    def do_PATCH(self):
+        n = int(self.headers.get("Content-Length") or 0)
+        seen.append((self.command, self.path, self.headers.get("Prefer"), json.loads(self.rfile.read(n) or b"null")))
+        self.send_response(204)
+        self.end_headers()
 
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
@@ -56,7 +71,7 @@ def serveur(monkeypatch):
 def test_session_role_et_cles(serveur):
     assert supa.get_user("bon")["id"] == "u1"
     assert seen[-1][2:] == ("anon", "Bearer bon")  # le jeton de l'utilisateur, avec la clé publique
-    assert supa.get_role("u1") == "admin"
+    assert supa.get_profile("u1") == {"role": "admin", "banned_until": None}
     assert seen[-1][2:] == ("srv", "Bearer srv")  # lecture des rôles : clé serveur
     with pytest.raises(supa.SupabaseError) as e:
         supa.get_user("mauvais")
@@ -81,3 +96,16 @@ def test_injoignable(monkeypatch):
     with pytest.raises(supa.SupabaseError) as e:
         supa.get_user("x")
     assert e.value.status == 503
+
+
+def test_avant_migration_role_user_devient_public(serveur):
+    assert supa.get_profile("ancien") == {"role": "public", "banned_until": None}
+
+
+def test_blocage_envoye_a_supabase_et_copie_dans_profiles(serveur):
+    supa.update_user("u2", blocage="7j")
+    put, patch = seen[-2], seen[-1]
+    assert put[:2] == ("PUT", "/auth/v1/admin/users/u2") and put[3] == {"ban_duration": "168h"}
+    assert patch[:2] == ("PATCH", "/rest/v1/profiles?id=eq.u2") and patch[3] == {"banned_until": "2026-12-01T00:00:00Z"}
+    supa.update_user("u2", blocage="aucun")
+    assert seen[-2][3] == {"ban_duration": "none"}

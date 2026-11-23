@@ -14,6 +14,7 @@ from pathlib import Path
 import openai
 from openai.lib._pydantic import to_strict_json_schema
 import uuid
+from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
@@ -25,7 +26,7 @@ from pydantic import BaseModel, Field
 from . import parametres, supa
 from .invoice import ExtractionFacture, controles, verdict
 from .knowledge import KnowledgeBase
-from .qr import decode_qr, find_reference, load_references, ref_file_path
+from . import qr
 
 log = logging.getLogger("agent_fiscal")
 MAX_UPLOAD_MB = 20
@@ -95,13 +96,28 @@ def utilisateur(authorization: str | None = Header(None)) -> dict:
         raise HTTPException(401, "Connexion requise.")
     try:
         u = supa.get_user(token)
-        role = supa.get_role(u["id"])
+        profil = supa.get_profile(u["id"])
     except supa.SupabaseError as e:
         if e.status in (401, 403):
             raise HTTPException(401, "Session expirée, reconnectez-vous.")
         log.warning("vérification de session : %s", e.message)
         raise HTTPException(503, "Service de connexion indisponible, réessayez.")
-    return {"id": u["id"], "email": u.get("email"), "role": role}
+    fin = _fin_blocage(profil["banned_until"]) or _fin_blocage(u.get("banned_until"))
+    if fin:
+        raise HTTPException(403, "Compte banni. Contactez votre administrateur." if fin.year > datetime.now().year + 50
+                            else f"Compte bloqué jusqu'au {fin:%d/%m/%Y à %H:%M} (UTC). Contactez votre administrateur.")
+    return {"id": u["id"], "email": u.get("email"), "role": profil["role"]}
+
+
+def _fin_blocage(valeur: str | None) -> datetime | None:
+    """Date de fin de blocage si elle est dans le futur, sinon None."""
+    if not valeur:
+        return None
+    try:
+        fin = datetime.fromisoformat(valeur.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return fin if fin > datetime.now(timezone.utc) else None
 
 
 def administrateur(u: dict = Depends(utilisateur)) -> dict:
@@ -117,7 +133,8 @@ ADMIN = [Depends(administrateur)]
 @app.get("/api/config")
 def config_publique():
     """URL et clé publique (anon) de Supabase, pour la connexion depuis le navigateur."""
-    return {"auth_configuree": supa.configured(), **supa.public_config()}
+    return {"auth_configuree": supa.configured(), **supa.public_config(),
+            "base": {"documents": len(kb.docs), "pages": kb.total_pages}}  # chiffres affichés sur la page d'accueil
 
 
 @app.get("/api/moi")
@@ -290,34 +307,35 @@ async def verifier_facture(fichier: UploadFile = File(...)):
 # ------------------------------------------------ vérification par QR code
 @app.post("/api/verifier-qr", dependencies=CONNECTE)
 async def verifier_qr(fichier: UploadFile = File(...)):
-    """SIMULATION : compare le QR code au registre local (l'API DGI n'est pas encore disponible)."""
+    """QR code → numéro de référence → recherche (table Supabase en mode test, API en mode live)."""
     data = await fichier.read()
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
         raise HTTPException(413, f"Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo).")
     try:
-        codes = decode_qr(data)
+        codes = qr.decode_qr(data)
     except UnidentifiedImageError:
-        raise HTTPException(415, "Format accepté : image PNG, JPEG ou WEBP du QR code.")
-    base = {"mode": "simulation", "fichier": fichier.filename, "qr": codes[0] if codes else None}
+        raise HTTPException(415, "Format accepté : photo ou image PNG, JPEG, WEBP du QR code.")
+    p = parametres.current()
+    base = {"mode": p.verification_qr_mode, "fichier": fichier.filename, "qr": codes[0] if codes else None, "reference": None}
     if not codes:
-        return {**base, "statut": "illisible", "message": "Aucun QR code lisible sur l'image. Reprenez une photo nette et cadrée."}
-    ref = find_reference(codes)
+        return {**base, "statut": "illisible",
+                "message": "Aucun QR code lisible sur l'image. Reprenez une photo nette, bien cadrée et éclairée."}
+    ref = next((r for r in (qr.extract_reference(c, p.qr_reference_regex) for c in codes) if r), None)
     if not ref:
-        return {**base, "statut": "non_trouvee",
-                "message": "Ce QR code ne figure pas dans le registre des factures certifiées (simulation)."}
-    facture = {k: v for k, v in ref.items() if not k.startswith("_") and k not in ("qr", "qr_image", "facture_image")}
-    image_url = f"/api/factures-certifiees/{ref['_id']}/image" if ref_file_path(ref.get("facture_image")) else None
-    return {**base, "statut": "certifiee", "message": "Facture certifiée (registre de test).",
-            "facture": facture, "image_url": image_url}
-
-
-@app.get("/api/factures-certifiees/{ref_id}/image", dependencies=CONNECTE)
-def facture_certifiee_image(ref_id: int):
-    refs = load_references()
-    path = ref_file_path(refs[ref_id].get("facture_image")) if 0 <= ref_id < len(refs) else None
-    if not path:
-        raise HTTPException(404, "Image introuvable.")
-    return FileResponse(path)
+        return {**base, "statut": "reference_absente",
+                "message": "Le QR code a été lu, mais il ne contient pas de numéro de référence reconnu."}
+    base["reference"] = ref
+    try:
+        facture = qr.verifier_reference(ref, p.verification_qr_mode)
+    except qr.VerificationIndisponible as e:
+        return {**base, "statut": "indisponible", "message": str(e)}
+    ou = "la base de test" if p.verification_qr_mode == "test" else "la base de vérification"
+    if not facture:
+        return {**base, "statut": "non_trouvee", "message": f"La référence {ref} n'existe pas dans {ou}."}
+    image = facture.pop("image_url", None)
+    details = {k: v for k, v in facture.items() if k != "created_at" and v not in (None, "")}
+    return {**base, "statut": "certifiee", "message": f"Facture vérifiée : la référence {ref} existe dans {ou}.",
+            "facture": details, "image_url": image if isinstance(image, str) and image.startswith("https://") else None}
 
 
 # ------------------------------------------------------------ administration
@@ -348,19 +366,21 @@ def admin_parametres_enregistrer(p: parametres.Parametres, u: dict = Depends(adm
     return parametres.current().model_dump()
 
 
-Role = Literal["user", "admin"]
+Role = Literal["public", "admin"]
+Blocage = Literal["24h", "7j", "30j", "banni", "aucun"]
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 class NouvelUtilisateur(BaseModel):
     email: str = Field(pattern=EMAIL, max_length=254)
     password: str = Field(min_length=8, max_length=72)
-    role: Role = "user"
+    role: Role = "public"
 
 
 class ModifUtilisateur(BaseModel):
     role: Role | None = None
     password: str | None = Field(None, min_length=8, max_length=72)
+    blocage: Blocage | None = None
 
 
 @app.get("/api/admin/utilisateurs", dependencies=ADMIN)
@@ -381,10 +401,12 @@ def admin_creer_utilisateur(n: NouvelUtilisateur):
 
 @app.patch("/api/admin/utilisateurs/{user_id}")
 def admin_modifier_utilisateur(user_id: uuid.UUID, m: ModifUtilisateur, u: dict = Depends(administrateur)):
-    if str(user_id) == u["id"] and m.role == "user":
+    if str(user_id) == u["id"] and m.role == "public":
         raise HTTPException(400, "Vous ne pouvez pas retirer votre propre rôle d'administrateur.")
+    if str(user_id) == u["id"] and m.blocage not in (None, "aucun"):
+        raise HTTPException(400, "Vous ne pouvez pas bloquer votre propre compte.")
     try:
-        supa.update_user(str(user_id), role=m.role, password=m.password)
+        supa.update_user(str(user_id), role=m.role, password=m.password, blocage=m.blocage)
     except supa.SupabaseError as e:
         raise _supa_http(e)
     return {"ok": True}

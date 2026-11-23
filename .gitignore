@@ -6,7 +6,3 @@ __pycache__/
 !.env.example
 .DS_Store
 .pytest_cache/
-# Registre des factures certifiées : données clients, seul l'exemple est versionné
-factures_certifiees/*
-!factures_certifiees/references.exemple.json
-!factures_certifiees/exemple_*.png
