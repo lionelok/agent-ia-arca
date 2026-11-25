@@ -38,6 +38,14 @@ def decode_qr(data: bytes) -> list[str]:
     return [b.text.strip() for b in zxingcpp.read_barcodes(img.convert("RGB"), formats=zxingcpp.BarcodeFormat.QRCode)]
 
 
+def qr_png(texte: str) -> bytes:
+    """Image PNG du QR code contenant le texte (factures de test à scanner)."""
+    m = memoryview(zxingcpp.write_barcode_to_image(zxingcpp.create_barcode(texte, zxingcpp.BarcodeFormat.QRCode), scale=10))
+    out = BytesIO()
+    Image.frombytes("L", (m.shape[1], m.shape[0]), m.tobytes()).save(out, "PNG")
+    return out.getvalue()
+
+
 def extract_reference(texte: str, motif: str | None = REGEX_DEFAUT) -> str | None:
     """Numéro de référence contenu dans le texte du QR code, ou None."""
     texte = texte.strip()

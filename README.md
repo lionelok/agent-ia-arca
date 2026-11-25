@@ -77,7 +77,7 @@ Le QR code est lu, son **numéro de référence** est extrait, puis recherché :
 
 | Mode (onglet Administration) | Où est cherchée la référence |
 |---|---|
-| **Test** (par défaut) | Table Supabase `factures_reference` : exécuter `supabase/migration_003_factures_reference.sql`, puis ajouter les factures de test dans *Table Editor*. Une facture d'exemple est fournie (QR : `exemples/qr_facture_test.png`). |
+| **Test** (par défaut) | Table Supabase `factures_reference` : exécuter `supabase/migration_003_factures_reference.sql`, puis gérer les factures de test dans l'onglet **Administration → Factures de test** (ajout, suppression, téléchargement du QR code à scanner) ou dans *Table Editor*. Une facture d'exemple est fournie (QR : `exemples/qr_facture_test.png`). |
 | **Live** | API de vérification : `VERIFICATION_API_URL` (avec `{reference}`, ex. `https://api.exemple.cd/factures/{reference}`) et `VERIFICATION_API_KEY` (envoyée en `Authorization: Bearer`). Réponse supposée : 200 + JSON = trouvée, 404 = inconnue ; à ajuster dans `app/qr.py` (`_verifier_api`) quand la spécification sera fournie. |
 
 Extraction de la référence : expression régulière réglable dans Administration (groupe nommé `ref`). Par défaut elle
