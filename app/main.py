@@ -14,11 +14,11 @@ from pathlib import Path
 import openai
 from openai.lib._pydantic import to_strict_json_schema
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import UnidentifiedImageError
 from pydantic import BaseModel, Field
@@ -343,6 +343,8 @@ TRADUCTIONS = {  # messages Supabase les plus courants, affichés aux administra
     "already been registered": "Un compte existe déjà avec cette adresse e-mail.",
     "User not found": "Compte introuvable.",
     "Password should be": "Mot de passe trop faible.",
+    "duplicate key": "Cette référence existe déjà.",
+    "factures_reference": "Table factures_reference absente : exécutez supabase/migration_003_factures_reference.sql.",
 }
 
 
@@ -421,3 +423,57 @@ def admin_supprimer_utilisateur(user_id: uuid.UUID, u: dict = Depends(administra
     except supa.SupabaseError as e:
         raise _supa_http(e)
     return {"ok": True}
+
+
+# -------------------------------------- factures de test (vérification QR, mode test)
+class FactureTest(BaseModel):
+    reference: str = Field(pattern="^" + qr.REFERENCE.pattern + "$", description="Numéro lu dans le QR code")
+    numero_facture: str | None = Field(None, max_length=100)
+    emetteur: str | None = Field(None, max_length=200)
+    nif_emetteur: str | None = Field(None, max_length=50)
+    client: str | None = Field(None, max_length=200)
+    date_emission: date | None = None
+    total_ttc: float | None = Field(None, ge=0)
+    devise: str | None = Field(None, max_length=10)
+    code_def: str | None = Field(None, max_length=100)
+    image_url: str | None = Field(None, pattern=r"^https://\S+$", max_length=500)
+
+
+def _reference(reference: str) -> str:
+    if not qr.REFERENCE.fullmatch(reference):
+        raise HTTPException(422, "Référence invalide.")
+    return reference
+
+
+@app.get("/api/admin/factures-test", dependencies=ADMIN)
+def admin_factures_test():
+    try:
+        return supa.list_test_invoices()
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+
+
+@app.post("/api/admin/factures-test", dependencies=ADMIN, status_code=201)
+def admin_ajouter_facture_test(f: FactureTest):
+    data = {k: v for k, v in f.model_dump(mode="json").items() if v not in (None, "")}
+    try:
+        return supa.add_test_invoice(data)
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+
+
+@app.delete("/api/admin/factures-test/{reference:path}", dependencies=ADMIN)
+def admin_supprimer_facture_test(reference: str):
+    try:
+        supa.delete_test_invoice(_reference(reference))
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    return {"ok": True}
+
+
+@app.get("/api/admin/factures-test-qr/{reference:path}", dependencies=ADMIN)
+def admin_qr_facture_test(reference: str):
+    """QR code à afficher ou imprimer, puis scanner pour tester la vérification."""
+    ref = _reference(reference)
+    return Response(qr.qr_png(f"REF:{ref}"), media_type="image/png",
+                    headers={"Content-Disposition": f'attachment; filename="qr-{re.sub(r"[^A-Za-z0-9._-]", "_", ref)}.png"'})

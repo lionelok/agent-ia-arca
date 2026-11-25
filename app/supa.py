@@ -144,3 +144,18 @@ def save_settings(settings: dict, user_id: str) -> None:
     _request("POST", "/rest/v1/agent_settings", service=True, prefer="resolution=merge-duplicates,return=minimal",
              body={"id": 1, "settings": settings, "updated_by": user_id,
                    "updated_at": datetime.now(timezone.utc).isoformat()})
+
+
+# ------------------------------------------- factures de référence (QR code, mode test)
+def list_test_invoices() -> list[dict]:
+    return _request("GET", "/rest/v1/factures_reference?select=*&order=created_at.desc&limit=1000", service=True) or []
+
+
+def add_test_invoice(facture: dict) -> dict:
+    rows = _request("POST", "/rest/v1/factures_reference", service=True, body=facture, prefer="return=representation")
+    return rows[0] if rows else facture
+
+
+def delete_test_invoice(reference: str) -> None:
+    from urllib.parse import quote
+    _request("DELETE", f"/rest/v1/factures_reference?reference=eq.{quote(reference, safe='')}", service=True)

@@ -137,7 +137,9 @@ button.ghost.danger{color:var(--ko)}button.ghost:disabled{cursor:not-allowed}
 textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
 #u-list tr:first-child{display:none}#u-list tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 #u-list td{border:0;padding:0}#u-list td:first-child,#u-list td:last-child{grid-column:1/-1}#u-list td:nth-child(4)::before{content:"Connexion : "}
-#u-list td:last-child{display:flex;flex-wrap:wrap;gap:6px} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
+#u-list td:last-child{display:flex;flex-wrap:wrap;gap:6px}
+#f-list tr:first-child{display:none}#f-list tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#f-list td{border:0;padding:0}#f-list td:first-child,#f-list td:last-child{grid-column:1/-1}#f-list td:last-child{display:flex;gap:6px} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
 </style>
 </head>
 <body>
@@ -301,6 +303,27 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     </form>
     <p id="u-msg" class="muted" role="status"></p>
     <div class="scroll" id="u-list"></div>
+  </div>
+  <div class="card">
+    <strong>Factures de test</strong> <span class="badge s-a_verifier">Vérification QR · mode test</span>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Une facture est déclarée vérifiée si la référence lue dans son QR code figure dans cette liste. « QR code » télécharge un QR à scanner pour tester.</p>
+    <form id="f-add" style="margin:12px 0 6px">
+      <div class="grid">
+        <label>Référence *<input id="f-reference" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9\-\/._]{2,63}" title="3 à 64 caractères : lettres, chiffres, - / . _" placeholder="ex. FN-2026-000145"></label>
+        <label>N° de facture<input id="f-numero_facture" maxlength="100"></label>
+        <label>Émetteur<input id="f-emetteur" maxlength="200"></label>
+        <label>NIF de l'émetteur<input id="f-nif_emetteur" maxlength="50"></label>
+        <label>Client<input id="f-client" maxlength="200"></label>
+        <label>Date d'émission<input id="f-date_emission" type="date"></label>
+        <label>Total TTC<input id="f-total_ttc" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Devise<select id="f-devise"><option>CDF</option><option>USD</option></select></label>
+        <label>Code DEF / MCF<input id="f-code_def" maxlength="100"></label>
+        <label>Lien de l'image (https, facultatif)<input id="f-image_url" type="url" pattern="https://.+" maxlength="500" placeholder="https://…"></label>
+      </div>
+      <button class="primary" style="margin-top:10px">Ajouter la facture de test</button>
+    </form>
+    <p id="f-msg" class="muted" role="status"></p>
+    <div class="scroll" id="f-list"></div>
   </div>
   <div class="card">
     <strong>Paramètres de l'agent</strong>
@@ -498,7 +521,7 @@ const JSONH={'Content-Type':'application/json'};
 const errText=j=>Array.isArray(j.detail)?j.detail.map(d=>`${(d.loc||[]).slice(-1)[0]} : ${d.msg}`).join(' · '):j.detail;
 async function call(path,opts){const r=await api(path,opts);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j)||r.statusText);return j;}
 function say(sel,text,kind){const el=$(sel);el.className=kind==='ko'?'s-non_conforme':kind==='ok'?'s-conforme':'muted';el.style.background='none';el.textContent=text;}
-function loadAdmin(){loadUsers();loadParams();}
+function loadAdmin(){loadUsers();loadFactures();loadParams();}
 let pDefaults=null;
 function fillParams(v){$('#p-model').value=v.model;$('#p-effort_chat').value=v.effort_chat;$('#p-effort_facture').value=v.effort_facture;
   $('#p-recherche_dgi').checked=v.recherche_dgi;$('#p-instructions_chat').value=v.instructions_chat;$('#p-instructions_facture').value=v.instructions_facture;
@@ -552,6 +575,30 @@ $('#u-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!
     else if(b.dataset.act==='del'){if(!confirm(`Supprimer définitivement le compte ${email} ?`))return;
       await call(`/api/admin/utilisateurs/${id}`,{method:'DELETE'});say('#u-msg',`Compte ${email} supprimé.`,'ok');loadUsers();}}
   catch(err){say('#u-msg',err.message,'ko');}};
+
+// ---------------- factures de test (vérification QR, mode test)
+const F_CHAMPS=['reference','numero_facture','emetteur','nif_emetteur','client','date_emission','total_ttc','devise','code_def','image_url'];
+const fmtMontant=(v,d)=>v==null?'—':`${Number(v).toLocaleString('fr-FR')} ${d||''}`;
+async function loadFactures(){try{const list=await call('/api/admin/factures-test');
+    $('#f-list').innerHTML=list.length?`<table class="ctl"><tr><th>Référence</th><th>Émetteur</th><th>Total TTC</th><th>Date</th><th></th></tr>${list.map(f=>`<tr data-ref="${esc(f.reference)}">
+      <td><b>${esc(f.reference)}</b>${f.numero_facture&&f.numero_facture!==f.reference?`<br><span class="muted">N° ${esc(f.numero_facture)}</span>`:''}</td>
+      <td>${esc(f.emetteur||'—')}${f.nif_emetteur?`<br><span class="muted">NIF ${esc(f.nif_emetteur)}</span>`:''}</td>
+      <td>${esc(fmtMontant(f.total_ttc,f.devise))}</td><td class="muted">${esc(f.date_emission||'—')}</td>
+      <td style="white-space:nowrap"><button type="button" class="ghost" data-act="qr">QR code</button> <button type="button" class="ghost danger" data-act="del">Supprimer</button></td></tr>`).join('')}</table>`
+      :'<p class="muted">Aucune facture de test pour l\'instant.</p>';}
+  catch(e){say('#f-msg',e.message,'ko');}}
+$('#f-add').onsubmit=async e=>{e.preventDefault();const body={};
+  for(const k of F_CHAMPS){const v=$('#f-'+k).value.trim();if(v)body[k]=k==='total_ttc'?Number(v):v;}
+  try{const f=await call('/api/admin/factures-test',{method:'POST',headers:JSONH,body:JSON.stringify(body)});
+    $('#f-add').reset();say('#f-msg',`Facture de test ${f.reference} ajoutée.`,'ok');loadFactures();}
+  catch(err){say('#f-msg',err.message,'ko');}};
+$('#f-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const ref=b.closest('tr').dataset.ref,chemin=encodeURIComponent(ref);
+  try{if(b.dataset.act==='qr'){const r=await api(`/api/admin/factures-test-qr/${chemin}`);if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
+      const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=`qr-${ref.replace(/[^A-Za-z0-9._-]/g,'_')}.png`;a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('#f-msg',`QR code de ${ref} téléchargé : affichez-le ou imprimez-le, puis scannez-le dans « Vérifier une facture ».`,'ok');}
+    else if(b.dataset.act==='del'){if(!confirm(`Supprimer la facture de test ${ref} ?`))return;
+      await call(`/api/admin/factures-test/${chemin}`,{method:'DELETE'});say('#f-msg',`Facture de test ${ref} supprimée.`,'ok');loadFactures();}}
+  catch(err){say('#f-msg',err.message,'ko');}};
 </script>
 </body>
 </html>
