@@ -62,7 +62,13 @@ ADMIN_TEST = {"id": "00000000-0000-0000-0000-000000000001", "email": "admin@test
 main.app.dependency_overrides[main.utilisateur] = lambda: ADMIN_TEST  # authentification testée dans test_auth_admin.py
 
 
-def test_chat_streams_text_and_usage():
+def _parametres(monkeypatch, **kw):
+    p = main.parametres.Parametres(**{**main.parametres.defaults(), **kw})
+    monkeypatch.setattr(main.parametres, "current", lambda: p)
+
+
+def test_chat_streams_text_and_usage(monkeypatch):
+    _parametres(monkeypatch, effort_chat="low", recherche_arca=True)
     r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "Courtiers agréés ?"}]})
     assert "event: delta" in r.text and "Bon" in r.text and '"cache_lu": 4' in r.text
     assert '"url": "https://arca.cd/intermediaires/"' in r.text
@@ -70,6 +76,12 @@ def test_chat_streams_text_and_usage():
     parts = calls["stream"]["input"][0]["content"]
     assert parts[-1] == {"type": "input_text", "text": parts[-1]["text"]}
     assert all(p["type"] in ("input_text", "input_file") for p in parts)
+
+
+def test_chat_effort_minimal_sans_recherche_web(monkeypatch):
+    _parametres(monkeypatch, effort_chat="minimal", recherche_arca=True)
+    http.post("/api/chat", json={"messages": [{"role": "user", "content": "Courtiers agréés ?"}]})
+    assert "tools" not in calls["stream"]
 
 
 def test_attestation_parsee_et_controlee():

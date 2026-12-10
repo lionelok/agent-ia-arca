@@ -38,8 +38,9 @@ Ouvrir http://localhost:8000.
 La base livrée contient les textes publiés sur arca.cd au 10 décembre 2026 : Code des assurances (Loi n° 15/005 du
 17 mars 2015), registre des textes d'application, décrets, arrêtés, règlements et circulaires de l'ARCA, et la liste des
 opérateurs agréés. Ajoutez vos PDF dans `base_connaissances/` (voir `base_connaissances/LISEZMOI.md` pour le classement),
-puis cliquez sur **Recharger la base** dans l'onglet *Base de connaissances*. Aucun réentraînement : les documents sont
-lus par le modèle à chaque requête (préfixe mis en cache automatiquement par OpenAI).
+puis cliquez sur **Recharger la base** dans l'onglet *Base de connaissances*. Aucun réentraînement : à chaque question,
+les pages les plus pertinentes (25 par défaut) sont extraites et envoyées au modèle (mode *recherche*). Envoyer toute la
+base (mode *complet*, ~217 000 tokens) prenait 35 à 40 s par réponse, contre 6 à 8 s en mode recherche avec l'effort `low`.
 
 ## Structure
 
@@ -114,8 +115,8 @@ Onglet **Vérifier une attestation** :
 | Variable | Défaut | Rôle |
 |---|---|---|
 | `OPENAI_MODEL` | `gpt-5` | Modèle utilisé (doit accepter les PDF et le raisonnement) |
-| `EFFORT_CHAT` / `EFFORT_ATTESTATION` | `medium` / `high` | Effort de raisonnement (`low` / `medium` / `high`) |
-| `KB_MAX_FULL_MB` / `KB_MAX_FULL_PAGES` | `20` / `450` | Au-delà, passage en mode recherche |
+| `EFFORT_CHAT` / `EFFORT_ATTESTATION` | `low` / `high` | Effort de raisonnement (`low` / `medium` / `high`) |
+| `KB_MAX_FULL_MB` / `KB_MAX_FULL_PAGES` | `2` / `60` | Au-delà, passage en mode recherche (pages pertinentes seulement) |
 | `KB_TOP_PAGES` | `25` | Pages envoyées en mode recherche |
 
 ## Avertissement

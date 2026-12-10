@@ -209,7 +209,8 @@ def _build_messages(history: list[ChatMessage]) -> list[dict]:
 def chat(req: ChatRequest):
     messages = _build_messages(req.messages)
     p = parametres.current()
-    outils = {"tools": [ARCA_WEB_SEARCH]} if p.recherche_arca else {}
+    # OpenAI refuse la recherche web avec l'effort « minimal ».
+    outils = {"tools": [ARCA_WEB_SEARCH]} if p.recherche_arca and p.effort_chat != "minimal" else {}
 
     def gen():
         try:

@@ -69,7 +69,7 @@ class Parametres(BaseModel):
 def defaults() -> dict:
     return {
         "model": os.environ.get("OPENAI_MODEL", "gpt-5"),
-        "effort_chat": os.environ.get("EFFORT_CHAT", "medium"),
+        "effort_chat": os.environ.get("EFFORT_CHAT", "low"),
         "effort_attestation": os.environ.get("EFFORT_ATTESTATION", "high"),
         "recherche_arca": True,
         "instructions_chat": SYSTEM_CHAT,
