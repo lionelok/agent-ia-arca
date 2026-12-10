@@ -1,4 +1,4 @@
--- Agent Fiscal RDC : migration 002 (à exécuter une fois dans Supabase → SQL Editor, sur un projet déjà installé).
+-- Assistant ARCA : migration 002 (à exécuter une fois dans Supabase → SQL Editor, sur un projet déjà installé).
 -- 1. Le rôle 'user' devient 'public' : deux profils seulement, 'public' et 'admin'.
 -- 2. Nouvelle colonne banned_until : fin du blocage ou du bannissement d'un compte.
 -- Le script peut être relancé sans risque.

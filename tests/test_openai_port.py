@@ -8,15 +8,16 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app import main  # noqa: E402
 
-FACTURE = {
-    "est_une_facture": True, "type_document": "facture", "numero_facture": "F1", "date_emission": "2026-11-01",
-    "devise": "CDF", "emetteur": {"nom": "A", "nif": None, "rccm": None, "adresse": None},
-    "client": {"nom": "B", "nif": None, "rccm": None, "adresse": None},
-    "lignes": [{"designation": "x", "quantite": 2, "prix_unitaire_ht": 10, "taux_tva": 16, "montant_ht": 25}],
-    "total_ht": 25, "total_tva": 4, "total_ttc": 29,
-    "securite": {"code_def_mcf": None, "qr_code_present": False, "compteur": None,
-                 "date_heure_signature": None, "autres_mentions": []},
-    "analyse": [{"point": "DEF", "statut": "non_conforme", "explication": "absent", "reference": None}],
+ATTESTATION = {
+    "est_une_attestation": True, "type_document": "certificat d'assurance", "provisoire": False, "branche": "RC automobile",
+    "assureur": {"nom": "SONAS", "adresse": "Kinshasa", "numero_agrement": "12001"},  # n° d'ACTIVA : incohérent
+    "intermediaire": {"nom": None, "adresse": None, "numero_agrement": None},
+    "souscripteur": {"nom": "B", "adresse": "Gombe", "profession": "commerçant"},
+    "numero_contrat": "C1", "numero_certificat": None, "date_debut": "2026-01-01", "date_fin": "2099-12-31",
+    "vehicule": {"nature": "voiture", "type": "berline", "marque": "Toyota", "immatriculation": "1234AB01", "chassis": None},
+    "extension_territoriale": [], "prime": {"montant": 150, "devise": "USD"},
+    "securite": {"qr_code_present": True, "hologramme_numero": None, "cachet_signature": True, "autres_mentions": []},
+    "analyse": [{"point": "Hologramme", "statut": "a_verifier", "explication": "absent", "reference": None}],
     "synthese": "ok",
 }
 
@@ -36,7 +37,7 @@ class FakeStream:
         yield NS(type="response.output_text.delta", delta="jour")
 
     def get_final_response(self):
-        cite = NS(type="url_citation", url="https://dgi.gouv.cd/tva", title="TVA - DGI")
+        cite = NS(type="url_citation", url="https://arca.cd/intermediaires/", title="Intermédiaires - ARCA")
         msg = NS(type="message", content=[NS(type="output_text", annotations=[cite])])
         return NS(output=[NS(type="web_search_call"), msg],
                   usage=NS(input_tokens=10, output_tokens=2, input_tokens_details=NS(cached_tokens=4)))
@@ -52,7 +53,7 @@ def fake_stream(**kw):
 
 def fake_create(**kw):
     calls["create"] = kw
-    return NS(output_text=json.dumps(FACTURE), status="completed")
+    return NS(output_text=json.dumps(ATTESTATION), status="completed")
 
 
 main.client = NS(responses=NS(stream=fake_stream, create=fake_create))
@@ -62,29 +63,34 @@ main.app.dependency_overrides[main.utilisateur] = lambda: ADMIN_TEST  # authenti
 
 
 def test_chat_streams_text_and_usage():
-    r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "TVA ?"}]})
+    r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "Courtiers agréés ?"}]})
     assert "event: delta" in r.text and "Bon" in r.text and '"cache_lu": 4' in r.text
-    assert '"url": "https://dgi.gouv.cd/tva"' in r.text
-    assert calls["stream"]["tools"][0]["filters"]["allowed_domains"] == ["dgi.gouv.cd"]
+    assert '"url": "https://arca.cd/intermediaires/"' in r.text
+    assert calls["stream"]["tools"][0]["filters"]["allowed_domains"] == ["arca.cd"]
     parts = calls["stream"]["input"][0]["content"]
     assert parts[-1] == {"type": "input_text", "text": parts[-1]["text"]}
     assert all(p["type"] in ("input_text", "input_file") for p in parts)
 
 
-def test_facture_parses_and_recomputes():
-    r = http.post("/api/verifier-facture", files={"fichier": ("f.png", b"\x89PNG", "image/png")})
+def test_attestation_parsee_et_controlee():
+    r = http.post("/api/verifier-attestation", files={"fichier": ("a.png", b"\x89PNG", "image/png")})
     assert r.status_code == 200, r.text
     j = r.json()
     assert j["verdict"] == "NON CONFORME"
-    assert any(c["point"] == "Ligne 1 : calcul" for c in j["controles"])  # 2 × 10 ≠ 25
+    points = {c["point"]: c for c in j["controles"]}
+    assert points["Mention : Numéro de châssis"]["statut"] == "non_conforme"
+    assert points["Agrément ARCA (assureur)"]["statut"] == "non_conforme"  # 12001 = ACTIVA, pas SONAS
+    assert points["Validité"]["statut"] == "conforme"
+    assert points["Hologramme"]["source"] == "analyse_ia"
     fmt = calls["create"]["text"]["format"]
     assert fmt["strict"] and '"default"' not in json.dumps(fmt["schema"])
 
 
-def test_facture_bad_json_is_422():
+def test_attestation_bad_json_is_422():
     main.client.responses.create = lambda **kw: NS(output_text="", status="incomplete")
-    r = http.post("/api/verifier-facture", files={"fichier": ("f.png", b"\x89PNG", "image/png")})
+    r = http.post("/api/verifier-attestation", files={"fichier": ("a.png", b"\x89PNG", "image/png")})
     assert r.status_code == 422
+    assert http.post("/api/verifier-attestation", files={"fichier": ("a.txt", b"x", "text/plain")}).status_code == 415
 
 
 PNG = "data:image/png;base64,iVBORw0KGgo="
@@ -108,7 +114,7 @@ def test_app_starts_without_key_and_explains():
     saved, main.client = main.client, None
     try:
         os.environ.pop("OPENAI_API_KEY", None)
-        r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "TVA ?"}]})
+        r = http.post("/api/chat", json={"messages": [{"role": "user", "content": "RC auto ?"}]})
         assert "event: erreur" in r.text and "OPENAI_API_KEY" in r.text
         assert http.get("/").status_code == 200
     finally:

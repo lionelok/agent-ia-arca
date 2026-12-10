@@ -1,6 +1,6 @@
 """Paramètres de l'agent modifiables par les administrateurs.
 
-Valeurs par défaut : variables d'environnement, app/prompts.py et config/regles_facture.json.
+Valeurs par défaut : variables d'environnement, app/prompts.py et config/regles_attestation.json.
 Les valeurs enregistrées dans Supabase (table agent_settings) les remplacent.
 """
 from __future__ import annotations
@@ -14,11 +14,11 @@ from typing import Literal
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from . import supa
-from .invoice import load_rules
+from .attestation import load_rules
 from .qr import REGEX_DEFAUT
-from .prompts import SYSTEM_CHAT, SYSTEM_FACTURE
+from .prompts import SYSTEM_ATTESTATION, SYSTEM_CHAT
 
-log = logging.getLogger("agent_fiscal")
+log = logging.getLogger("agent_arca")
 Effort = Literal["minimal", "low", "medium", "high"]
 CACHE_SECONDES = 30  # une modification est visible sur toutes les instances en 30 s au plus
 
@@ -26,11 +26,11 @@ CACHE_SECONDES = 30  # une modification est visible sur toutes les instances en 
 class Parametres(BaseModel):
     model: str = Field(min_length=1, max_length=100)
     effort_chat: Effort
-    effort_facture: Effort
-    recherche_dgi: bool
+    effort_attestation: Effort
+    recherche_arca: bool
     instructions_chat: str = Field(min_length=20, max_length=30000)
-    instructions_facture: str = Field(min_length=20, max_length=30000)
-    regles_facture: dict
+    instructions_attestation: str = Field(min_length=20, max_length=30000)
+    regles_attestation: dict
     verification_qr_mode: Literal["test", "live"]
     qr_reference_regex: str = Field(max_length=500)
 
@@ -43,25 +43,26 @@ class Parametres(BaseModel):
             raise ValueError("expression régulière invalide.") from None
         return m
 
-    @field_validator("regles_facture")
+    @field_validator("regles_attestation")
     @classmethod
     def _regles(cls, r: dict) -> dict:
-        def num(v):
-            return isinstance(v, (int, float)) and not isinstance(v, bool)
         if not (isinstance(r.get("devises_acceptees"), list) and all(isinstance(d, str) for d in r["devises_acceptees"])):
             raise ValueError("devises_acceptees doit être une liste de codes (ex. [\"CDF\", \"USD\"]).")
-        if not (isinstance(r.get("taux_tva_autorises"), list) and all(num(t) for t in r["taux_tva_autorises"])):
-            raise ValueError("taux_tva_autorises doit être une liste de nombres (ex. [16, 8, 0]).")
-        if not num(r.get("tolerance_arrondi")) or r["tolerance_arrondi"] < 0:
-            raise ValueError("tolerance_arrondi doit être un nombre positif.")
-        for k in ("champs_obligatoires", "champs_recommandes"):
-            if not isinstance(r.get(k), dict):
+        for k in ("champs_obligatoires", "champs_obligatoires_vehicule", "champs_recommandes"):
+            if not isinstance(r.get(k, {}), dict):
                 raise ValueError(f"{k} doit être un objet {{\"champ\": \"libellé\"}}.")
-        if "format_nif_regex" in r:
+        for k in ("assureurs_agrees", "intermediaires_agrees"):
+            liste = r.get(k)
+            if not (isinstance(liste, list) and all(isinstance(o, dict) and isinstance(o.get("nom"), str) for o in liste)):
+                raise ValueError(f"{k} doit être une liste d'objets {{\"nom\": \"…\", \"agrement\": \"…\"}}.")
+        jours = r.get("duree_max_certificat_provisoire_jours")
+        if jours is not None and not (isinstance(jours, int) and not isinstance(jours, bool) and jours > 0):
+            raise ValueError("duree_max_certificat_provisoire_jours doit être un nombre entier de jours.")
+        if "format_agrement_regex" in r:
             try:
-                re.compile(r["format_nif_regex"])
+                re.compile(r["format_agrement_regex"])
             except (re.error, TypeError):
-                raise ValueError("format_nif_regex n'est pas une expression régulière valide.") from None
+                raise ValueError("format_agrement_regex n'est pas une expression régulière valide.") from None
         return r
 
 
@@ -69,11 +70,11 @@ def defaults() -> dict:
     return {
         "model": os.environ.get("OPENAI_MODEL", "gpt-5"),
         "effort_chat": os.environ.get("EFFORT_CHAT", "medium"),
-        "effort_facture": os.environ.get("EFFORT_FACTURE", "high"),
-        "recherche_dgi": True,
+        "effort_attestation": os.environ.get("EFFORT_ATTESTATION", "high"),
+        "recherche_arca": True,
         "instructions_chat": SYSTEM_CHAT,
-        "instructions_facture": SYSTEM_FACTURE,
-        "regles_facture": load_rules(),
+        "instructions_attestation": SYSTEM_ATTESTATION,
+        "regles_attestation": load_rules(),
         "verification_qr_mode": "test",
         "qr_reference_regex": REGEX_DEFAUT,
     }
@@ -93,6 +94,9 @@ def current() -> Parametres:
             stored = supa.get_settings()
         except supa.SupabaseError as e:
             log.warning("paramètres Supabase indisponibles, valeurs par défaut : %s", e.message)
+    if "regles_facture" in stored:  # enregistrés par l'ancienne version fiscale : instructions sans rapport
+        log.warning("paramètres enregistrés par l'Agent Fiscal ignorés : enregistrez-les à nouveau dans Administration")
+        stored = {}
     try:
         p = Parametres(**{**base, **{k: v for k, v in stored.items() if k in base}})
     except ValidationError:

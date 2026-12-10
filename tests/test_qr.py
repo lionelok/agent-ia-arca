@@ -9,8 +9,9 @@ from fastapi.testclient import TestClient
 from app import main, parametres, qr, supa
 
 http = TestClient(main.app)
-FACTURE = {"reference": "EX-2026-0001", "emetteur": "Société Exemple SARL", "total_ttc": 1160000,
-           "image_url": "https://exemple.cd/f.png", "created_at": "2026-11-23T10:00:00Z", "client": None}
+ATTESTATION = {"reference": "EX-RC-2026-0001", "assureur": "Assureur Exemple SA", "date_fin": "2099-12-31",
+               "image_url": "https://exemple.cd/a.png", "created_at": "2026-11-23T10:00:00Z", "souscripteur": None}
+QR_EXEMPLE = "exemples/qr_attestation_test.png"  # « ARCA-TEST|CERT:EX-RC-2026-0001|IMMAT:TEST-0001 »
 
 
 @pytest.fixture(autouse=True)
@@ -32,10 +33,12 @@ def scan(path):
 
 
 @pytest.mark.parametrize("texte,attendu", [
-    ("DGI-TEST|NIF:A0000000T|FACT:EX-2026-0001|TTC:1160000 CDF", "EX-2026-0001"),
-    ("https://verif.dgi.gouv.cd/facture?ref=ABC-123&x=1", "ABC-123"),
+    ("ARCA-TEST|CERT:EX-RC-2026-0001|IMMAT:TEST-0001", "EX-RC-2026-0001"),
+    ("Attestation : RC/2026/000145", "RC/2026/000145"),
+    ("https://verif.assureur.cd/attestation?police=POL-77&x=1", "POL-77"),
+    ("https://verif.exemple.cd/certificat?ref=ABC-123&x=1", "ABC-123"),
     ("https://verif.exemple.cd/verification/REF2026-77", "REF2026-77"),
-    ("Référence : FN-2026/000145", "FN-2026/000145"),
+    ("Référence : RC-2026/000145", "RC-2026/000145"),
     ("ABC123456", "ABC123456"),
     ("bonjour le monde ceci est une phrase", None),
     ("ref=abc'; drop table x;--", "abc"),
@@ -45,23 +48,32 @@ def test_extraction_reference(texte, attendu):
 
 
 def test_motif_personnalise():
-    assert qr.extract_reference("N°FACTURE#XY-9|...", r"FACTURE#(?P<ref>[A-Z0-9-]+)") == "XY-9"
+    assert qr.extract_reference("N°POLICE#XY-9|...", r"POLICE#(?P<ref>[A-Z0-9-]+)") == "XY-9"
 
 
 def test_mode_test_trouvee(monkeypatch):
     mode(monkeypatch, "test")
     vus = []
-    monkeypatch.setattr(qr, "_verifier_test", lambda ref: vus.append(ref) or dict(FACTURE))
-    j = scan("exemples/qr_facture_test.png")
-    assert vus == ["EX-2026-0001"] and j["statut"] == "certifiee" and j["mode"] == "test"
-    assert j["reference"] == "EX-2026-0001" and j["image_url"] == "https://exemple.cd/f.png"
-    assert "created_at" not in j["facture"] and "client" not in j["facture"] and "image_url" not in j["facture"]
+    monkeypatch.setattr(qr, "_verifier_test", lambda ref: vus.append(ref) or dict(ATTESTATION))
+    j = scan(QR_EXEMPLE)
+    assert vus == ["EX-RC-2026-0001"] and j["statut"] == "valide" and j["mode"] == "test"
+    assert j["reference"] == "EX-RC-2026-0001" and j["image_url"] == "https://exemple.cd/a.png"
+    assert "31/12/2099" in j["message"]
+    a = j["attestation"]
+    assert "created_at" not in a and "souscripteur" not in a and "image_url" not in a
+
+
+def test_mode_test_expiree(monkeypatch):
+    mode(monkeypatch, "test")
+    monkeypatch.setattr(qr, "_verifier_test", lambda ref: {**ATTESTATION, "date_fin": "2020-06-30"})
+    j = scan(QR_EXEMPLE)
+    assert j["statut"] == "expiree" and "30/06/2020" in j["message"]
 
 
 def test_mode_test_inconnue_illisible_sans_reference(monkeypatch):
     mode(monkeypatch, "test")
     monkeypatch.setattr(qr, "_verifier_test", lambda ref: None)
-    assert scan("exemples/qr_facture_test.png")["statut"] == "non_trouvee"
+    assert scan(QR_EXEMPLE)["statut"] == "non_trouvee"
     assert scan("exemples/image_sans_qr.png")["statut"] == "illisible"
     j = scan("exemples/qr_inconnu.png")  # QR « QR-INCONNU-0002 » : référence lisible mais absente
     assert j["statut"] == "non_trouvee" and j["reference"] == "QR-INCONNU-0002"
@@ -75,21 +87,21 @@ def test_mode_test_requete_supabase_encodee(monkeypatch):
         monkeypatch.setenv(k, v)
     appels = []
     monkeypatch.setattr(supa, "_request", lambda m, path, **kw: appels.append(path) or [])
-    assert qr.verifier_reference("FN-2026/000145", "test") is None
-    assert appels == ["/rest/v1/factures_reference?reference=eq.FN-2026%2F000145&select=*"]
+    assert qr.verifier_reference("RC-2026/000145", "test") is None
+    assert appels == ["/rest/v1/attestations_reference?reference=eq.RC-2026%2F000145&select=*"]
     assert qr.verifier_reference("x'; drop", "test") is None and len(appels) == 1  # refusé avant toute requête
 
     def absente(*a, **k):
         raise supa.SupabaseError(404, "relation does not exist")
     monkeypatch.setattr(supa, "_request", absente)
-    with pytest.raises(qr.VerificationIndisponible, match="migration_003"):
-        qr.verifier_reference("EX-2026-0001", "test")
+    with pytest.raises(qr.VerificationIndisponible, match="migration_004"):
+        qr.verifier_reference("EX-RC-2026-0001", "test")
 
 
 def test_mode_live_non_configure(monkeypatch):
     mode(monkeypatch, "live")
     monkeypatch.delenv("VERIFICATION_API_URL", raising=False)
-    j = scan("exemples/qr_facture_test.png")
+    j = scan(QR_EXEMPLE)
     assert j["statut"] == "indisponible" and "VERIFICATION_API_URL" in j["message"] and j["mode"] == "live"
 
 
@@ -98,9 +110,9 @@ class FausseAPI(BaseHTTPRequestHandler):
 
     def do_GET(self):
         FausseAPI.vus.append((self.path, self.headers.get("Authorization")))
-        code, body = {"/factures/EX-2026-0001": (200, {"valide": True, "emetteur": "Société Exemple SARL"}),
-                      "/factures/ANNULEE-1": (200, {"valide": False}),
-                      "/factures/PANNE-1": (500, {"error": "x"})}.get(self.path, (404, {"error": "inconnue"}))
+        code, body = {"/attestations/EX-RC-2026-0001": (200, {"valide": True, "assureur": "Assureur Exemple SA"}),
+                      "/attestations/ANNULEE-1": (200, {"valide": False}),
+                      "/attestations/PANNE-1": (500, {"error": "x"})}.get(self.path, (404, {"error": "inconnue"}))
         raw = json.dumps(body).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -115,17 +127,17 @@ class FausseAPI(BaseHTTPRequestHandler):
 def test_mode_live_api(monkeypatch):
     srv = HTTPServer(("127.0.0.1", 0), FausseAPI)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    monkeypatch.setenv("VERIFICATION_API_URL", f"http://127.0.0.1:{srv.server_port}/factures/{{reference}}")
+    monkeypatch.setenv("VERIFICATION_API_URL", f"http://127.0.0.1:{srv.server_port}/attestations/{{reference}}")
     monkeypatch.setenv("VERIFICATION_API_KEY", "cle-test")
     try:
-        assert qr.verifier_reference("EX-2026-0001", "live")["emetteur"] == "Société Exemple SARL"
-        assert FausseAPI.vus[-1] == ("/factures/EX-2026-0001", "Bearer cle-test")
+        assert qr.verifier_reference("EX-RC-2026-0001", "live")["assureur"] == "Assureur Exemple SA"
+        assert FausseAPI.vus[-1] == ("/attestations/EX-RC-2026-0001", "Bearer cle-test")
         assert qr.verifier_reference("INCONNUE-1", "live") is None      # 404
         assert qr.verifier_reference("ANNULEE-1", "live") is None       # 200 mais valide=false
         with pytest.raises(qr.VerificationIndisponible, match="500"):
             qr.verifier_reference("PANNE-1", "live")
         mode(monkeypatch, "live")
-        assert scan("exemples/qr_facture_test.png")["statut"] == "certifiee"
+        assert scan(QR_EXEMPLE)["statut"] == "valide"
     finally:
         srv.shutdown()
 

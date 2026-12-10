@@ -1,9 +1,9 @@
-"""Vérification d'une facture par son QR code.
+"""Vérification d'un certificat ou d'une attestation d'assurance par son QR code.
 
 1. Lecture du QR code sur la photo (zxing-cpp).
 2. Extraction du numéro de référence (expression réglable dans l'onglet Administration).
 3. Recherche de la référence :
-   - mode « test » : table Supabase `factures_reference` (supabase/migration_003_factures_reference.sql) ;
+   - mode « test » : table Supabase `attestations_reference` (supabase/migration_004_attestations_reference.sql) ;
    - mode « live » : API de vérification, configurée par VERIFICATION_API_URL et VERIFICATION_API_KEY.
 """
 from __future__ import annotations
@@ -23,9 +23,9 @@ from . import supa
 
 # Une référence : lettres, chiffres et - / . _ (3 à 64 caractères). Tout le reste est refusé avant toute recherche.
 REFERENCE = re.compile(r"[A-Za-z0-9][A-Za-z0-9\-/._]{2,63}")
-# Par défaut : « REF: X », « référence=X », « FACT:X », « numero: X », « code=X »…
-REGEX_DEFAUT = r"(?i)\b(?:r[ée]f(?:[ée]rence)?|fact(?:ure)?|num(?:[ée]ro)?|code)\s*[:=]\s*(?P<ref>[A-Za-z0-9][A-Za-z0-9\-/._]{2,63})"
-PARAMS_URL = ("ref", "reference", "référence", "facture", "numero", "code", "id")
+# Par défaut : « REF: X », « référence=X », « CERT:X », « attestation: X », « police=X », « numero: X », « code=X »…
+REGEX_DEFAUT = r"(?i)\b(?:r[ée]f(?:[ée]rence)?|cert(?:ificat)?|attest(?:ation)?|police|contrat|num(?:[ée]ro)?|code)\s*[:=]\s*(?P<ref>[A-Za-z0-9][A-Za-z0-9\-/._]{2,63})"
+PARAMS_URL = ("ref", "reference", "référence", "certificat", "attestation", "police", "numero", "code", "id")
 
 
 class VerificationIndisponible(Exception):
@@ -39,7 +39,7 @@ def decode_qr(data: bytes) -> list[str]:
 
 
 def qr_png(texte: str) -> bytes:
-    """Image PNG du QR code contenant le texte (factures de test à scanner)."""
+    """Image PNG du QR code contenant le texte (attestations de test à scanner)."""
     m = memoryview(zxingcpp.write_barcode_to_image(zxingcpp.create_barcode(texte, zxingcpp.BarcodeFormat.QRCode), scale=10))
     out = BytesIO()
     Image.frombytes("L", (m.shape[1], m.shape[0]), m.tobytes()).save(out, "PNG")
@@ -64,7 +64,7 @@ def extract_reference(texte: str, motif: str | None = REGEX_DEFAUT) -> str | Non
 
 
 def verifier_reference(reference: str, mode: str) -> dict | None:
-    """Données de la facture si la référence existe, None sinon. Lève VerificationIndisponible."""
+    """Données de l'attestation si la référence existe, None sinon. Lève VerificationIndisponible."""
     if not REFERENCE.fullmatch(reference):
         return None
     return _verifier_test(reference) if mode == "test" else _verifier_api(reference)
@@ -74,12 +74,12 @@ def _verifier_test(reference: str) -> dict | None:
     if not supa.configured():
         raise VerificationIndisponible("Base de test indisponible : Supabase n'est pas configuré.")
     try:
-        rows = supa._request("GET", f"/rest/v1/factures_reference?reference=eq.{quote(reference, safe='')}&select=*",
+        rows = supa._request("GET", f"/rest/v1/attestations_reference?reference=eq.{quote(reference, safe='')}&select=*",
                              service=True) or []
     except supa.SupabaseError as e:
         if e.status in (400, 404):
-            raise VerificationIndisponible("Table factures_reference absente : exécutez "
-                                           "supabase/migration_003_factures_reference.sql dans Supabase.") from None
+            raise VerificationIndisponible("Table attestations_reference absente : exécutez "
+                                           "supabase/migration_004_attestations_reference.sql dans Supabase.") from None
         raise VerificationIndisponible("Base de test injoignable, réessayez.") from None
     return rows[0] if rows else None
 
