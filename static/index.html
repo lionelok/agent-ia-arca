@@ -3,52 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent Fiscal RDC</title>
+<title>Assistant ARCA</title>
+<meta name="theme-color" content="#1b4962">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 6.5v8.2C4 22.4 9.1 28.4 16 30c6.9-1.6 12-7.6 12-15.3V6.5z' fill='%231b4962'/%3E%3Cpath d='m10.5 16 4 4 7-8' stroke='%23e94d65' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <style>
-:root{/* Couleurs du drapeau de la RDC : bleu ciel #007FFF, jaune #F7D618, rouge #CE1021 */
---rdc-blue:#007FFF;--rdc-yellow:#F7D618;--rdc-red:#CE1021;--hdr:#0a3d7a;--hdr-ink:#fff;
---bg:#f3f7fc;--card:#fff;--ink:#14233a;--muted:#55657a;--line:#d8e2ee;--brand:#0062cc;--brand-ink:#fff;
---ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b5121e;--ko-bg:#fde8ea;--warn:#7a5300;--warn-bg:#fff6cc}
-@media (prefers-color-scheme:dark){:root{--hdr:#082a54;--bg:#0c1522;--card:#132033;--ink:#e6edf6;--muted:#9fb0c4;--line:#24364f;
---brand:#4da3ff;--brand-ink:#06162b;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8a8f;--ko-bg:#3a1418;--warn:#f7d618;--warn-bg:#352d08}}
+:root{/* Couleurs de l'ARCA (arca.cd) : bleu pétrole #1b4962, rose corail #e94d65 */
+--arca:#1b4962;--arca-deep:#0f2d3d;--arca-2:#2a6a8c;--accent:#e94d65;--accent-ink:#fff;--hdr:#1b4962;--hdr-ink:#fff;
+--bg:#f3f6f8;--card:#fff;--ink:#191919;--muted:#5a6872;--line:#d9e2e8;--brand:#1b4962;--brand-ink:#fff;
+--ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b5122e;--ko-bg:#fde8ec;--warn:#7a5300;--warn-bg:#fff4cc;
+--head:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--hdr:#0f2d3d;--bg:#0a1820;--card:#10232e;--ink:#e7eef2;--muted:#9db0bb;--line:#21404f;
+--brand:#6fb3d6;--brand-ink:#06161e;--accent:#ff6f86;--accent-ink:#2a0710;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8a99;--ko-bg:#3a1420;--warn:#f5c84c;--warn-bg:#352d08}}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:14px 16px;color:var(--hdr-ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;position:relative;
-background:linear-gradient(118deg,var(--hdr) 0 42%,var(--rdc-yellow) 42% 43.2%,var(--rdc-red) 43.2% 47.5%,var(--rdc-yellow) 47.5% 48.7%,var(--rdc-blue) 48.7%)}
-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--rdc-blue) 0 33.3%,var(--rdc-yellow) 33.3% 66.6%,var(--rdc-red) 66.6%)}
-header h1{font-size:19px;margin:0;display:flex;align-items:center;gap:8px;letter-spacing:.2px}header .star{color:var(--rdc-yellow);font-size:22px;line-height:1}
-header small{color:#cfe0f5}
-nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid rgba(255,255,255,.45);background:rgba(4,26,56,.55);color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500}
-nav button:hover{background:rgba(4,26,56,.75)}nav button.on{background:var(--rdc-yellow);color:#14233a;border-color:var(--rdc-yellow);font-weight:600}
+.mark{width:30px;height:30px;flex:none}
+header{padding:12px 16px;color:var(--hdr-ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--hdr);border-bottom:4px solid var(--accent)}
+header h1{font:700 18px/1.1 var(--head);margin:0;display:flex;align-items:center;gap:10px;letter-spacing:.2px}
+header h1 span small{display:block;font:500 11px/1.3 system-ui,sans-serif;color:#b9d3e2;letter-spacing:.4px}
+nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500}
+nav button:hover{background:rgba(255,255,255,.14)}nav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.card.side{border-top:3px solid var(--rdc-yellow)}
-.chips button:hover{border-color:var(--brand);color:var(--brand)}button.primary:hover{filter:brightness(1.08)}
-@media (max-width:800px){header{background:var(--hdr);padding-bottom:16px}}
+.card.side{border-top:3px solid var(--accent)}
+.chips button:hover{border-color:var(--accent);color:var(--accent)}button.primary:hover{filter:brightness(1.1)}
 main{max-width:1200px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.card>strong:first-child{font:600 15px/1.3 var(--head);color:var(--brand)}
 #fil{min-height:300px;max-height:60vh;overflow-y:auto}.msg{margin:10px 0;padding:10px 14px;border-radius:10px;max-width:90%;overflow-wrap:anywhere}
-.msg.user{background:var(--brand);color:var(--brand-ink);margin-left:auto;white-space:pre-wrap}.msg.bot{background:var(--bg);border:1px solid var(--line)}
+.msg.user{background:var(--brand);color:var(--brand-ink);margin-left:auto;white-space:pre-wrap}.msg.bot{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent)}
 .msg.bot table{border-collapse:collapse}.msg.bot td,.msg.bot th{border:1px solid var(--line);padding:4px 8px}
 .sources{font-size:13px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
 form.row{display:flex;gap:8px}textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
 textarea{flex:1;resize:vertical;min-height:46px}button.primary{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+button.primary.accent{background:var(--accent);color:var(--accent-ink)}
 button:disabled{opacity:.5;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer;font-size:13px}
-.verdict{font-size:22px;font-weight:700;padding:10px 14px;border-radius:10px;display:inline-block}
+.verdict{font:700 20px/1.2 var(--head);padding:10px 14px;border-radius:10px;display:inline-block}
 .s-conforme{color:var(--ok);background:var(--ok-bg)}.s-non_conforme{color:var(--ko);background:var(--ko-bg)}.s-a_verifier{color:var(--warn);background:var(--warn-bg)}
 table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.ctl th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
 .badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.muted{color:var(--muted)}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--brand)}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--accent)}
 .scroll{overflow-x:auto}
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
 .layout.collapsed{grid-template-columns:52px minmax(0,1fr)}
 .side{position:sticky;top:12px;margin-bottom:0}.side summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600;min-height:28px}
 .side summary::-webkit-details-marker{display:none}.side .chev{display:inline-block;transition:transform .2s;font-size:13px;color:var(--muted)}
-.side[open] .chev{transform:rotate(180deg)}.side .grid{grid-template-columns:1fr;margin-top:12px}
+.side[open] .chev{transform:rotate(180deg)}.side .grid{grid-template-columns:minmax(0,1fr);margin-top:12px}
+.side .grid select,.side .grid input,.side .grid textarea{width:100%;min-width:0}
+.side summary svg{width:22px;height:22px;color:var(--accent);flex:none}
 .layout.collapsed .side{padding:12px 8px}.layout.collapsed .side summary{justify-content:center}.layout.collapsed .side-title{display:none}
 .side summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:4px}
 @media (max-width:800px){.layout,.layout.collapsed{grid-template-columns:minmax(0,1fr)}.side{position:static}
@@ -59,75 +64,75 @@ table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.
 .thumb button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ko);color:#fff;cursor:pointer;font-size:16px;line-height:1}
 .msg.user img{max-width:min(220px,100%);border-radius:6px;display:block;margin-bottom:6px}
 /* ---------- page d'accueil publique (non connecté) ---------- */
-#login{position:fixed;inset:0;z-index:20;overflow-y:auto;color:#e6eefb;--lp-ink2:#a9bddb;--lp-line:rgba(120,170,255,.18);--lp-glow:#2b8cff;
-background:radial-gradient(1100px 620px at 85% -10%,rgba(0,127,255,.30),transparent 60%),radial-gradient(800px 500px at -10% 35%,rgba(247,214,24,.07),transparent 60%),#040b17}
+#login{position:fixed;inset:0;z-index:20;overflow-y:auto;color:#eaf2f6;--lp-ink2:#a9c3d1;--lp-line:rgba(140,190,215,.18);
+background:radial-gradient(1000px 600px at 88% -12%,rgba(42,106,140,.55),transparent 62%),radial-gradient(700px 480px at -8% 40%,rgba(233,77,101,.12),transparent 60%),#071a24}
 #login[hidden]{display:none}
-#login::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:linear-gradient(rgba(43,140,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(43,140,255,.07) 1px,transparent 1px);
-background-size:46px 46px;-webkit-mask-image:radial-gradient(ellipse at 60% 25%,#000 25%,transparent 72%);mask-image:radial-gradient(ellipse at 60% 25%,#000 25%,transparent 72%)}
+#login::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(140,200,230,.13) 1px,transparent 1.2px);
+background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at 65% 25%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 65% 25%,#000 20%,transparent 70%)}
 .lp-wrap{position:relative;max-width:1160px;margin:0 auto;padding:0 20px}
-.lp-stripe{height:4px;background:linear-gradient(90deg,var(--rdc-blue) 0 33.3%,var(--rdc-yellow) 33.3% 66.6%,var(--rdc-red) 66.6%)}
+.lp-stripe{height:4px;background:linear-gradient(90deg,var(--arca) 0 70%,#e94d65 70%)}
 .lp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
-.lp-brand{font:700 18px/1 "Space Grotesk",system-ui,sans-serif;letter-spacing:.3px;display:flex;align-items:center;gap:9px}.lp-brand .star{color:var(--rdc-yellow);font-size:22px}
-.lp-brand small{font:500 11px/1 system-ui;color:var(--lp-ink2);letter-spacing:1.6px;text-transform:uppercase;border:1px solid var(--lp-line);border-radius:999px;padding:5px 8px}
+.lp-brand{font:700 19px/1 var(--head);letter-spacing:.4px;display:flex;align-items:center;gap:10px}.lp-brand .mark{width:34px;height:34px}
+.lp-brand small{font:500 11px/1 system-ui;color:var(--lp-ink2);letter-spacing:1.4px;text-transform:uppercase;border:1px solid var(--lp-line);border-radius:999px;padding:5px 8px}
 .lp-btn{font:600 15px/1 system-ui,sans-serif;border-radius:10px;padding:13px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent}
-.lp-btn.primary{background:var(--rdc-yellow);color:#0b1830;box-shadow:0 8px 30px rgba(247,214,24,.22)}.lp-btn.primary:hover{filter:brightness(1.06)}
-.lp-btn.ghost{color:#e6eefb;border-color:rgba(160,195,255,.35);background:rgba(10,28,56,.45)}.lp-btn.ghost:hover{border-color:#8fbaff}
-.lp-btn:focus-visible,#login input:focus-visible{outline:2px solid var(--rdc-yellow);outline-offset:2px}
+.lp-btn.primary{background:#e94d65;color:#fff;box-shadow:0 8px 28px rgba(233,77,101,.28)}.lp-btn.primary:hover{filter:brightness(1.07)}
+.lp-btn.ghost{color:#eaf2f6;border-color:rgba(170,210,230,.35);background:rgba(15,45,61,.5)}.lp-btn.ghost:hover{border-color:#9fd3ec}
+.lp-btn:focus-visible,#login input:focus-visible{outline:2px solid #ff8fa1;outline-offset:2px}
 .lp-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center;padding:36px 0 64px}
-.lp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:#9fd0ff;margin:0 0 18px;
-border:1px solid rgba(43,140,255,.35);background:rgba(0,127,255,.08);border-radius:999px;padding:7px 12px}
-.lp-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#46e3a1;box-shadow:0 0 10px #46e3a1;animation:lpPulse 2s infinite}
-.lp-hero h1{font:700 clamp(34px,5.2vw,58px)/1.04 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.8px;margin:0 0 18px}
-.lp-grad{background:linear-gradient(92deg,#5fb2ff 0%,#9fd8ff 45%,var(--rdc-yellow) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#a9dcf2;margin:0 0 18px;
+border:1px solid rgba(111,179,214,.35);background:rgba(42,106,140,.15);border-radius:999px;padding:7px 12px}
+.lp-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#e94d65;box-shadow:0 0 10px #e94d65;animation:lpPulse 2s infinite}
+.lp-hero h1{font:700 clamp(32px,5vw,54px)/1.08 var(--head);letter-spacing:-.6px;margin:0 0 18px}
+.lp-grad{background:linear-gradient(92deg,#8fd0ee 0%,#e6f4fb 50%,#ff8fa1 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lp-lead{font-size:17px;line-height:1.6;color:var(--lp-ink2);max-width:560px;margin:0 0 26px}
 .lp-ctas{display:flex;gap:12px;flex-wrap:wrap}
 .lp-stats{display:flex;gap:28px;flex-wrap:wrap;list-style:none;padding:24px 0 0;margin:28px 0 0;border-top:1px solid var(--lp-line)}
-.lp-stats b{display:block;font:700 28px/1 "Space Grotesk",system-ui;color:#fff}.lp-stats span{font-size:13px;color:var(--lp-ink2)}
-.lp-visual{position:relative;padding-top:104px}
-.lp-robot{position:absolute;top:0;right:18px;width:150px;filter:drop-shadow(0 12px 30px rgba(0,127,255,.35));animation:lpFloat 6s ease-in-out infinite}
-.lp-bubble{position:absolute;z-index:2;top:22px;right:178px;max-width:230px;margin:0;font-size:13px;line-height:1.4;background:rgba(10,30,60,.9);border:1px solid rgba(95,178,255,.45);
-border-radius:14px 14px 4px 14px;padding:10px 12px;color:#dcebff;opacity:0;transform:translateY(6px);transition:.5s .2s}
-.lp-login{position:relative;background:linear-gradient(180deg,rgba(14,34,66,.92),rgba(7,18,38,.94));border:1px solid rgba(95,150,230,.28);border-radius:20px;padding:26px;
+.lp-stats b{display:block;font:700 28px/1 var(--head);color:#fff}.lp-stats span{font-size:13px;color:var(--lp-ink2)}
+.lp-visual{position:relative;padding-top:110px}
+.lp-shield{position:absolute;top:0;right:18px;width:128px;filter:drop-shadow(0 14px 30px rgba(42,106,140,.55));animation:lpFloat 6s ease-in-out infinite}
+.lp-bubble{position:absolute;z-index:2;top:24px;right:160px;max-width:230px;margin:0;font-size:13px;line-height:1.4;background:rgba(15,45,61,.92);border:1px solid rgba(111,179,214,.45);
+border-radius:14px 14px 4px 14px;padding:10px 12px;color:#dcecf4;opacity:0;transform:translateY(6px);transition:.5s .2s}
+.lp-login{position:relative;background:linear-gradient(180deg,rgba(18,52,70,.94),rgba(9,28,38,.96));border:1px solid rgba(111,179,214,.28);border-radius:20px;padding:26px;
 -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:box-shadow .6s,border-color .6s}
-.lp-login.ready{border-color:rgba(247,214,24,.65);box-shadow:0 0 0 1px rgba(247,214,24,.25),0 0 50px rgba(43,140,255,.35),0 25px 60px rgba(0,0,0,.45)}
+.lp-login.ready{border-color:rgba(233,77,101,.6);box-shadow:0 0 0 1px rgba(233,77,101,.22),0 0 50px rgba(42,106,140,.45),0 25px 60px rgba(0,0,0,.45)}
 #login.ready .lp-bubble{opacity:1;transform:none}
 .lp-login.flash{animation:lpFlash 1.4s ease-out}
-.lp-login h2{font:700 21px/1.2 "Space Grotesk",system-ui;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.lp-login h2{font:700 20px/1.2 var(--head);margin:0 0 4px}
 .lp-secure{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8fe0bd;margin:0 0 16px}
 #login form{display:flex;flex-direction:column;gap:14px}
 #login label{color:var(--lp-ink2);font-size:13px}
-#login input{background:rgba(2,9,22,.75);border:1px solid rgba(120,170,255,.28);color:#fff;border-radius:10px;padding:12px}
+#login input{background:rgba(3,14,20,.75);border:1px solid rgba(111,179,214,.28);color:#fff;border-radius:10px;padding:12px}
 .lp-login .lp-btn.primary{justify-content:center;width:100%;padding:14px}
-#l-err{margin:0;color:#ff9ca0;min-height:1em;font-size:14px}
+#l-err{margin:0;color:#ff9cab;min-height:1em;font-size:14px}
 .lp-section{padding:56px 0;border-top:1px solid var(--lp-line)}
-.lp-section h2{font:700 clamp(24px,3vw,32px)/1.15 "Space Grotesk",system-ui;margin:0 0 8px}.lp-section>.lp-wrap>p{color:var(--lp-ink2);margin:0 0 28px;max-width:640px}
+.lp-section h2{font:700 clamp(24px,3vw,32px)/1.15 var(--head);margin:0 0 8px}.lp-section>.lp-wrap>p{color:var(--lp-ink2);margin:0 0 28px;max-width:640px}
 .lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.lp-feat{background:rgba(10,26,52,.6);border:1px solid var(--lp-line);border-radius:16px;padding:20px;transition:border-color .3s,transform .3s}
-.lp-feat:hover{border-color:rgba(95,178,255,.55);transform:translateY(-2px)}
-.lp-feat svg{width:34px;height:34px;color:#5fb2ff;margin-bottom:12px}.lp-feat h3{font:600 17px/1.3 "Space Grotesk",system-ui;margin:0 0 6px}.lp-feat p{margin:0;color:var(--lp-ink2);font-size:14px;line-height:1.55}
+.lp-feat{background:rgba(15,45,61,.55);border:1px solid var(--lp-line);border-radius:16px;padding:20px;transition:border-color .3s,transform .3s}
+.lp-feat:hover{border-color:rgba(233,77,101,.5);transform:translateY(-2px)}
+.lp-feat svg{width:34px;height:34px;color:#ff8fa1;margin-bottom:12px}.lp-feat h3{font:600 17px/1.3 var(--head);margin:0 0 6px}.lp-feat p{margin:0;color:var(--lp-ink2);font-size:14px;line-height:1.55}
 .lp-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;counter-reset:s}
-.lp-steps li{counter-increment:s;position:relative;padding:20px 20px 20px 64px;border-radius:16px;background:rgba(10,26,52,.45);border:1px solid var(--lp-line);color:var(--lp-ink2);font-size:14px;line-height:1.55}
-.lp-steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:18px;top:18px;font:700 22px/1 "Space Grotesk",system-ui;color:var(--rdc-yellow)}
+.lp-steps li{counter-increment:s;position:relative;padding:20px 20px 20px 64px;border-radius:16px;background:rgba(15,45,61,.4);border:1px solid var(--lp-line);color:var(--lp-ink2);font-size:14px;line-height:1.55}
+.lp-steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:18px;top:18px;font:700 22px/1 var(--head);color:#ff8fa1}
 .lp-steps b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
-.lp-band{text-align:center;padding:56px 20px;border-top:1px solid var(--lp-line);background:radial-gradient(600px 220px at 50% 0,rgba(0,127,255,.18),transparent 70%)}
-.lp-band h2{font:700 clamp(24px,3vw,32px)/1.2 "Space Grotesk",system-ui;margin:0 0 8px}.lp-band p{color:var(--lp-ink2);margin:0 0 22px}
-.lp-foot{border-top:1px solid var(--lp-line);padding:22px 0 30px;font-size:12.5px;color:#8ea4c4;line-height:1.6}
+.lp-band{text-align:center;padding:56px 20px;border-top:1px solid var(--lp-line);background:radial-gradient(600px 220px at 50% 0,rgba(42,106,140,.3),transparent 70%)}
+.lp-band h2{font:700 clamp(24px,3vw,32px)/1.2 var(--head);margin:0 0 8px}.lp-band p{color:var(--lp-ink2);margin:0 0 22px}
+.lp-foot{border-top:1px solid var(--lp-line);padding:22px 0 30px;font-size:12.5px;color:#8fa9b8;line-height:1.6}
+.lp-foot a{color:#a9dcf2}
 @keyframes lpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes lpPulse{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes lpFlash{0%{box-shadow:0 0 0 0 rgba(247,214,24,.85),0 0 50px rgba(43,140,255,.35)}100%{box-shadow:0 0 0 22px rgba(247,214,24,0),0 0 50px rgba(43,140,255,.35)}}
-@keyframes lpScan{0%{transform:translateX(-46px)}100%{transform:translateX(46px)}}
-@keyframes lpBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes lpFlash{0%{box-shadow:0 0 0 0 rgba(233,77,101,.8),0 0 50px rgba(42,106,140,.45)}100%{box-shadow:0 0 0 22px rgba(233,77,101,0),0 0 50px rgba(42,106,140,.45)}}
+@keyframes lpScan{0%{transform:translateY(-34px)}100%{transform:translateY(34px)}}
+@keyframes lpDraw{0%,15%{stroke-dashoffset:60}45%,100%{stroke-dashoffset:0}}
 @keyframes lpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 .lp-in{animation:lpIn .7s both}.lp-in.d1{animation-delay:.1s}.lp-in.d2{animation-delay:.25s}.lp-in.d3{animation-delay:.4s}.lp-in.d4{animation-delay:.55s}
-.lp-eye{transform-box:fill-box;transform-origin:center;animation:lpBlink 5s infinite}.lp-scan{animation:lpScan 2.6s ease-in-out infinite alternate}
-.lp-antenna{animation:lpPulse 2.4s infinite}
+.lp-scan{animation:lpScan 2.8s ease-in-out infinite alternate}.lp-check{stroke-dasharray:60;animation:lpDraw 3.2s ease-out infinite alternate}
 @media (prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
 @media (max-width:860px){.lp-hero{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:16px}.lp-visual{max-width:460px;width:100%;margin:0 auto}
 .lp-brand small{display:none}.lp-stats{gap:20px}}
-@media (max-width:600px){.lp-wrap{padding:0 16px}.lp-robot{width:120px;right:8px}.lp-bubble{right:136px;top:26px;max-width:180px;font-size:12px}.lp-visual{padding-top:92px}
+@media (max-width:600px){.lp-wrap{padding:0 16px}.lp-shield{width:100px;right:8px}.lp-bubble{right:118px;top:22px;max-width:180px;font-size:12px}.lp-visual{padding-top:96px}
 #login input{font-size:16px}.lp-btn{padding:12px 16px}}
-.userbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe0f5}.userbox[hidden]{display:none}
-.userbox button{border:1px solid rgba(255,255,255,.45);background:rgba(4,26,56,.55);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+.userbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe3ee}.userbox[hidden]{display:none}
+.userbox button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
 textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;width:100%;flex:none}
 #p-form>label{margin-top:12px}.row-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
 button.ghost{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
@@ -138,23 +143,24 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
 #u-list tr:first-child{display:none}#u-list tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 #u-list td{border:0;padding:0}#u-list td:first-child,#u-list td:last-child{grid-column:1/-1}#u-list td:nth-child(4)::before{content:"Connexion : "}
 #u-list td:last-child{display:flex;flex-wrap:wrap;gap:6px}
-#f-list tr:first-child{display:none}#f-list tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
-#f-list td{border:0;padding:0}#f-list td:first-child,#f-list td:last-child{grid-column:1/-1}#f-list td:last-child{display:flex;gap:6px} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
+#t-list tr:first-child{display:none}#t-list tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#t-list td{border:0;padding:0}#t-list td:first-child,#t-list td:last-child{grid-column:1/-1}#t-list td:last-child{display:flex;gap:6px} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 32 32"><path d="M16 2 4 6.5v8.2C4 22.4 9.1 28.4 16 30c6.9-1.6 12-7.6 12-15.3V6.5z" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="m10.5 16 4 4 7-8" stroke="#e94d65" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
 <div id="login" hidden>
  <div class="lp-stripe"></div>
  <div class="lp-wrap">
   <div class="lp-top">
-    <div class="lp-brand"><span class="star" aria-hidden="true">★</span>Agent Fiscal RDC <small>Assistant IA</small></div>
+    <div class="lp-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Assistant ARCA <small>Régulation des assurances</small></div>
     <button type="button" class="lp-btn ghost" data-goto-login>Se connecter</button>
   </div>
   <section class="lp-hero" aria-labelledby="lp-title">
     <div>
-      <p class="lp-eyebrow lp-in"><span class="dot" aria-hidden="true"></span>Intelligence artificielle · République Démocratique du Congo</p>
-      <h1 id="lp-title" class="lp-in d1">La fiscalité congolaise,<br><span class="lp-grad">expliquée par une IA.</span></h1>
-      <p class="lp-lead lp-in d2">Régime fiscal, TVA, facture normalisée : posez votre question en français ou envoyez la photo d'une facture. L'agent répond à partir des textes officiels et indique ses sources, document et page.</p>
+      <p class="lp-eyebrow lp-in"><span class="dot" aria-hidden="true"></span>Assurances · République Démocratique du Congo</p>
+      <h1 id="lp-title" class="lp-in d1">Vos questions d'assurance,<br><span class="lp-grad">éclairées par les textes officiels.</span></h1>
+      <p class="lp-lead lp-in d2">Assurances obligatoires, droits des assurés, agrément des assureurs et des courtiers : posez votre question en français ou envoyez la photo d'un certificat d'assurance. L'assistant répond à partir du Code des assurances et des textes de l'ARCA, et cite ses sources.</p>
       <div class="lp-ctas lp-in d3"><button type="button" class="lp-btn primary" data-goto-login>Accéder à l'assistant →</button><a class="lp-btn ghost" href="#lp-features">Découvrir le service</a></div>
       <ul class="lp-stats lp-in d4">
         <li><b id="lp-docs">—</b><span>textes officiels indexés</span></li>
@@ -164,28 +170,19 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     </div>
     <div class="lp-visual">
       <p class="lp-bubble" aria-hidden="true">Bonjour ! Connectez-vous pour commencer.</p>
-      <svg class="lp-robot" viewBox="0 0 160 160" role="img" aria-label="Robot assistant de l'Agent Fiscal RDC">
+      <svg class="lp-shield" viewBox="0 0 120 140" role="img" aria-label="Bouclier de protection des assurés">
         <defs>
-          <linearGradient id="lpMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a5a99"/><stop offset="1" stop-color="#0e2347"/></linearGradient>
-          <linearGradient id="lpBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4176"/><stop offset="1" stop-color="#0a1a35"/></linearGradient>
-          <clipPath id="lpVisor"><rect x="42" y="56" width="76" height="32" rx="16"/></clipPath>
+          <linearGradient id="lpSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6a8c"/><stop offset="1" stop-color="#0f2d3d"/></linearGradient>
+          <clipPath id="lpClip"><path d="M60 8 14 25v31c0 30 19.5 53 46 60 26.5-7 46-30 46-60V25z"/></clipPath>
         </defs>
-        <line x1="80" y1="36" x2="80" y2="20" stroke="#6fa8e8" stroke-width="3" stroke-linecap="round"/>
-        <polygon class="lp-antenna" points="80,4 83.5,13 93,13 85.5,18.5 88.5,28 80,22 71.5,28 74.5,18.5 67,13 76.5,13" fill="#F7D618"/>
-        <rect x="22" y="58" width="10" height="26" rx="5" fill="#2b8cff" opacity=".8"/><rect x="128" y="58" width="10" height="26" rx="5" fill="#2b8cff" opacity=".8"/>
-        <rect x="30" y="36" width="100" height="78" rx="28" fill="url(#lpMetal)" stroke="#4f9bff" stroke-opacity=".7" stroke-width="1.5"/>
-        <rect x="42" y="56" width="76" height="32" rx="16" fill="#020814" stroke="#2b8cff" stroke-width="1.5"/>
-        <g clip-path="url(#lpVisor)"><rect class="lp-scan" x="76" y="56" width="10" height="32" fill="#5fd1ff" opacity=".18"/></g>
-        <rect class="lp-eye" x="58" y="65" width="12" height="14" rx="6" fill="#7fe0ff"/><rect class="lp-eye" x="90" y="65" width="12" height="14" rx="6" fill="#7fe0ff"/>
-        <path d="M68 100 Q80 107 92 100" stroke="#7fe0ff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <rect x="70" y="114" width="20" height="8" rx="3" fill="#163563"/>
-        <path d="M34 160 C34 134 52 122 80 122 C108 122 126 134 126 160 Z" fill="url(#lpBody)" stroke="#4f9bff" stroke-opacity=".5"/>
-        <rect x="62" y="134" width="36" height="20" rx="5" fill="#04101f" stroke="#2b8cff" stroke-opacity=".6"/>
-        <rect x="66" y="139" width="9" height="3" fill="#007FFF"/><rect x="75.5" y="139" width="9" height="3" fill="#F7D618"/><rect x="85" y="139" width="9" height="3" fill="#CE1021"/>
-        <rect x="66" y="145" width="20" height="2.5" rx="1" fill="#5fb2ff" opacity=".6"/>
+        <path d="M60 8 14 25v31c0 30 19.5 53 46 60 26.5-7 46-30 46-60V25z" fill="url(#lpSh)" stroke="#8fd0ee" stroke-opacity=".7" stroke-width="2"/>
+        <g clip-path="url(#lpClip)"><rect class="lp-scan" x="10" y="58" width="100" height="6" fill="#8fd0ee" opacity=".22"/></g>
+        <path d="M60 18 24 31v25c0 24 15.5 42.5 36 48.5" fill="none" stroke="#8fd0ee" stroke-opacity=".25" stroke-width="1.5"/>
+        <path class="lp-check" d="m40 62 14 14 27-30" fill="none" stroke="#e94d65" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="60" y="104" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" letter-spacing="2" fill="#e6f4fb">ARCA</text>
       </svg>
       <div class="lp-login" id="lp-login">
-        <h2><span style="color:var(--rdc-yellow)" aria-hidden="true">★</span>Espace de connexion</h2>
+        <h2>Espace de connexion</h2>
         <p class="lp-secure"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Accès sécurisé, réservé aux comptes autorisés</p>
         <form id="l-form">
           <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
@@ -193,20 +190,20 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
           <button class="lp-btn primary" id="l-go">Se connecter</button>
           <p id="l-err" role="alert"></p>
         </form>
-        <p style="font-size:12.5px;color:#8ea4c4;margin:6px 0 0">Pas de compte ou mot de passe oublié ? Contactez votre administrateur.</p>
+        <p style="font-size:12.5px;color:#8fa9b8;margin:6px 0 0">Pas de compte ou mot de passe oublié ? Contactez votre administrateur.</p>
       </div>
     </div>
   </section>
  </div>
 
  <section class="lp-section" id="lp-features"><div class="lp-wrap">
-  <h2>Ce que fait l'agent</h2>
-  <p>Un assistant spécialisé dans la fiscalité de la RDC, pour les entreprises, comptables et contribuables.</p>
+  <h2>Ce que fait l'assistant</h2>
+  <p>Un assistant spécialisé dans la réglementation des assurances en RDC, pour les assurés, les entreprises, les assureurs et les intermédiaires.</p>
   <div class="lp-grid">
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M9 21v-6h6v6"/></svg><h3>Régime fiscal</h3><p>Grande, moyenne, petite ou micro-entreprise : l'agent détermine votre régime, vos impôts, déclarations et échéances.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l3 3v15H6z"/><path d="M9 9h6M9 13h6M9 17h3"/><rect x="14" y="15" width="4" height="4" rx=".5"/></svg><h3>TVA et facture normalisée</h3><p>Mentions obligatoires, dispositif électronique fiscal (DEF / MCF), QR code, taux et sanctions, expliqués simplement.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/><circle cx="18" cy="18" r="3"/><path d="m20.2 20.2 1.8 1.8"/></svg><h3>Réponses sourcées</h3><p>Code des impôts, ordonnances-lois, notes de service et site dgi.gouv.cd : chaque réponse cite le document et la page.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M11 18h2"/></svg><h3>Photo et mobile</h3><p>Photographiez une facture depuis votre téléphone : l'agent la lit, vérifie les calculs et signale ce qui manque.</p></div>
+    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.5-5.5a2 2 0 0 0-1.9-1.5H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17.5" r="1.8"/><circle cx="16" cy="17.5" r="1.8"/><path d="M12 3v4M9.5 5.5 12 3l2.5 2.5"/></svg><h3>Assurances obligatoires</h3><p>Responsabilité civile automobile, marchandises à l'importation, incendie, construction, transporteurs : qui doit s'assurer, pour quelle garantie minimale.</p></div>
+    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Opérateurs agréés</h3><p>Vérifiez qu'un assureur, un courtier, un agent général ou une banque est bien agréé par l'ARCA, avec son numéro d'agrément.</p></div>
+    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/><rect x="13" y="14" width="4" height="4" rx=".5"/></svg><h3>Vérifier une attestation</h3><p>Scannez le QR code ou photographiez un certificat d'assurance : mentions obligatoires, période de validité et agrément de l'assureur sont contrôlés.</p></div>
+    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/></svg><h3>Droits et réclamations</h3><p>Sinistre, indemnisation, litige avec un assureur : l'assistant explique vos droits, les délais et comment saisir l'ARCA.</p></div>
   </div>
  </div></section>
 
@@ -214,8 +211,8 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
   <h2>Comment ça marche</h2>
   <p>Trois étapes, en français, sans jargon inutile.</p>
   <ol class="lp-steps">
-    <li><b>Posez votre question</b>Écrivez-la, ou joignez la photo d'une facture ou d'un document.</li>
-    <li><b>L'IA consulte les textes</b>Elle recherche dans la base des textes officiels et sur le site de la DGI.</li>
+    <li><b>Posez votre question</b>Écrivez-la, ou joignez la photo d'un certificat, d'une police ou d'un courrier d'assureur.</li>
+    <li><b>L'IA consulte les textes</b>Code des assurances, décrets, arrêtés, règlements et circulaires de l'ARCA, et le site arca.cd.</li>
     <li><b>Réponse claire et sourcée</b>Réponse directe, détails, références et prochaines étapes à suivre.</li>
   </ol>
  </div></section>
@@ -227,55 +224,51 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
  </section>
 
  <footer class="lp-foot"><div class="lp-wrap">
-  <b style="color:#c9d8ee">Agent Fiscal RDC</b> — service d'assistance indépendant, non affilié à la Direction Générale des Impôts.
-  Les réponses sont fournies à titre indicatif et ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.
+  <b style="color:#cfe3ee">Assistant ARCA</b> — assistant d'information sur la réglementation des assurances en République Démocratique du Congo,
+  fondé sur les textes publiés par l'Autorité de Régulation et de Contrôle des Assurances (<a href="https://arca.cd/" target="_blank" rel="noopener">arca.cd</a>).
+  Les réponses sont fournies à titre indicatif et ne remplacent pas une décision de l'ARCA ni le conseil d'un professionnel agréé.
  </div></footer>
 </div>
 <header>
-  <h1><span class="star" aria-hidden="true">★</span>Agent Fiscal RDC</h1><small>Régime fiscal · TVA · Factures normalisées (DGI)</small>
-  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="facture">Vérifier une facture</button><button data-tab="base">Base de connaissances</button><button data-tab="admin" hidden>Administration</button></nav>
+  <h1><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span>Assistant ARCA<small>Régulation et contrôle des assurances · RDC</small></span></h1>
+  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="attestation">Vérifier une attestation</button><button data-tab="base">Base de connaissances</button><button data-tab="admin" hidden>Administration</button></nav>
   <div class="userbox" id="userbox" hidden><span id="u-email"></span><button id="logout">Déconnexion</button></div>
 </header>
 <main>
 <section id="assistant" class="tab on">
  <div class="layout" id="layout">
   <details class="card side" id="side">
-    <summary title="Afficher / masquer"><span aria-hidden="true">🧾</span><span class="side-title">Déterminer mon régime fiscal</span><span class="chev" aria-hidden="true" style="margin-left:auto">▶</span></summary>
+    <summary title="Afficher / masquer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg><span class="side-title">Analyser ma situation</span><span class="chev" aria-hidden="true" style="margin-left:auto">▶</span></summary>
     <div class="grid">
-      <label>Chiffre d'affaires annuel<input id="r-ca" type="number" min="0" placeholder="ex. 150000000"></label>
-      <label>Devise<select id="r-dev"><option>CDF</option><option>USD</option></select></label>
-      <label>Forme juridique<select id="r-forme"><option>Personne physique / Ets</option><option>SARL</option><option>SA</option><option>SARLU</option><option>SAS</option><option>Autre</option></select></label>
-      <label>Secteur<input id="r-sect" placeholder="ex. commerce, BTP, services"></label>
+      <label>Je suis<select id="r-profil"><option>Particulier / assuré</option><option>Entreprise</option><option>Société d'assurance ou de réassurance</option><option>Intermédiaire (courtier, agent général, banque)</option></select></label>
+      <label>Mon besoin<select id="r-besoin"><option>Connaître mes assurances obligatoires</option><option>Comprendre ou souscrire un contrat</option><option>Sinistre et indemnisation</option><option>Réclamation contre un assureur</option><option>Vérifier un assureur ou un intermédiaire</option><option>Agrément et conformité réglementaire</option></select></label>
+      <label>Activité ou bien à assurer<input id="r-objet" placeholder="ex. taxi, entrepôt, import de marchandises"></label>
       <label>Province<input id="r-prov" placeholder="ex. Kinshasa"></label>
+      <label>Précisions<textarea id="r-detail" rows="3" placeholder="ex. assureur concerné, dates, montant"></textarea></label>
     </div>
-    <button class="primary" id="r-go" style="margin-top:12px;width:100%">Analyser mon régime</button>
+    <button class="primary accent" id="r-go" style="margin-top:12px;width:100%">Analyser ma situation</button>
   </details>
   <div class="card" style="margin-bottom:0">
     <div class="chips">
-      <button>Quelles sont les mentions obligatoires d'une facture normalisée ?</button>
-      <button>Qui doit utiliser le dispositif électronique fiscal (DEF) ?</button>
-      <button>Quels sont les taux de TVA applicables ?</button>
-      <button>Quelles sanctions pour défaut de facture normalisée ?</button>
+      <button>Quelles sont les assurances obligatoires en RDC ?</button>
+      <button>Comment vérifier qu'un assureur est agréé par l'ARCA ?</button>
+      <button>Quelles mentions doit porter un certificat d'assurance automobile ?</button>
+      <button>Que faire si mon assureur refuse de m'indemniser ?</button>
     </div>
     <div id="fil"></div>
     <div class="thumbs" id="thumbs"></div>
-    <form class="row" id="chat-form"><button type="button" class="attach" id="attach" aria-label="Joindre une photo" title="Joindre une photo (appareil photo ou galerie)">📷</button><input type="file" id="photo" accept="image/*" multiple hidden><textarea id="q" placeholder="Posez votre question fiscale ou joignez une photo…"></textarea><button class="primary" id="send">Envoyer</button></form>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances et le site de la DGI. Elles ne remplacent pas l'avis de la DGI ou d'un conseiller fiscal agréé.</p>
+    <form class="row" id="chat-form"><button type="button" class="attach" id="attach" aria-label="Joindre une photo" title="Joindre une photo (appareil photo ou galerie)">📷</button><input type="file" id="photo" accept="image/*" multiple hidden><textarea id="q" placeholder="Posez votre question sur les assurances ou joignez une photo…"></textarea><button class="primary" id="send">Envoyer</button></form>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances et le site arca.cd. Elles sont indicatives et ne remplacent pas une décision de l'ARCA ni le conseil d'un professionnel agréé.</p>
   </div>
  </div>
 </section>
 
-<section id="facture" class="tab">
-  <div class="card" hidden><!-- analyse complète par l'IA : masquée pour l'instant -->
-    <div class="drop" id="drop">Déposez une facture (PDF, PNG, JPEG) ou cliquez pour choisir<input type="file" id="file" accept=".pdf,image/png,image/jpeg,image/webp" hidden></div>
-    <p class="muted" id="f-status"></p>
-  </div>
-  <div id="f-result"></div>
+<section id="attestation" class="tab">
   <div class="card">
-    <strong>Vérifier une facture par son QR code</strong>
-    <p class="muted" style="margin:6px 0 12px;font-size:13px">Scannez le QR code de la facture : son numéro de référence est extrait puis recherché dans la base de vérification.</p>
+    <strong>Vérifier une attestation par son QR code</strong>
+    <p class="muted" style="margin:6px 0 12px;font-size:13px">Scannez le QR code du certificat ou de la vignette d'assurance : son numéro de référence est extrait puis recherché dans la base de vérification, avec la date de fin de couverture.</p>
     <div class="row-wrap" style="margin-bottom:10px">
-      <button type="button" class="primary" id="qr-scan">📷 Scanner le QR code</button>
+      <button type="button" class="primary accent" id="qr-scan">📷 Scanner le QR code</button>
       <button type="button" class="ghost" id="qr-pick" style="padding:9px 14px">Choisir une image</button>
       <input type="file" id="qr-camera" accept="image/*" capture="environment" hidden>
       <input type="file" id="qr-file" accept="image/*" hidden>
@@ -283,6 +276,13 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     <div class="drop" id="qr-drop">… ou déposez ici la photo du QR code</div>
     <div id="qr-result" style="margin-top:12px" aria-live="polite"></div>
   </div>
+  <div class="card">
+    <strong>Analyser un certificat ou une police d'assurance</strong>
+    <p class="muted" style="margin:6px 0 12px;font-size:13px">L'IA lit le document, contrôle les mentions obligatoires (Règlement ARCA n° 002/19), la période de couverture et l'agrément de l'assureur et de l'intermédiaire.</p>
+    <div class="drop" id="drop">Déposez un document (PDF, PNG, JPEG) ou cliquez pour choisir<input type="file" id="file" accept=".pdf,image/png,image/jpeg,image/webp" hidden></div>
+    <p class="muted" id="d-status"></p>
+  </div>
+  <div id="d-result"></div>
 </section>
 
 <section id="base" class="tab">
@@ -305,25 +305,25 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     <div class="scroll" id="u-list"></div>
   </div>
   <div class="card">
-    <strong>Factures de test</strong> <span class="badge s-a_verifier">Vérification QR · mode test</span>
-    <p class="muted" style="margin:6px 0 0;font-size:13px">Une facture est déclarée vérifiée si la référence lue dans son QR code figure dans cette liste. « QR code » télécharge un QR à scanner pour tester.</p>
-    <form id="f-add" style="margin:12px 0 6px">
+    <strong>Attestations de test</strong> <span class="badge s-a_verifier">Vérification QR · mode test</span>
+    <p class="muted" style="margin:6px 0 0;font-size:13px">Une attestation est déclarée authentique si la référence lue dans son QR code figure dans cette liste, puis « expirée » si sa date de fin est passée. « QR code » télécharge un QR à scanner pour tester.</p>
+    <form id="t-add" style="margin:12px 0 6px">
       <div class="grid">
-        <label>Référence *<input id="f-reference" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9\-\/._]{2,63}" title="3 à 64 caractères : lettres, chiffres, - / . _" placeholder="ex. FN-2026-000145"></label>
-        <label>N° de facture<input id="f-numero_facture" maxlength="100"></label>
-        <label>Émetteur<input id="f-emetteur" maxlength="200"></label>
-        <label>NIF de l'émetteur<input id="f-nif_emetteur" maxlength="50"></label>
-        <label>Client<input id="f-client" maxlength="200"></label>
-        <label>Date d'émission<input id="f-date_emission" type="date"></label>
-        <label>Total TTC<input id="f-total_ttc" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Devise<select id="f-devise"><option>CDF</option><option>USD</option></select></label>
-        <label>Code DEF / MCF<input id="f-code_def" maxlength="100"></label>
-        <label>Lien de l'image (https, facultatif)<input id="f-image_url" type="url" pattern="https://.+" maxlength="500" placeholder="https://…"></label>
+        <label>Référence *<input id="t-reference" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9\-\/._]{2,63}" title="3 à 64 caractères : lettres, chiffres, - / . _" placeholder="ex. RC-2026-000145"></label>
+        <label>N° du contrat<input id="t-numero_contrat" maxlength="100"></label>
+        <label>Assureur<input id="t-assureur" maxlength="200"></label>
+        <label>N° d'agrément ARCA<input id="t-numero_agrement" maxlength="50" placeholder="ex. 12001"></label>
+        <label>Souscripteur<input id="t-souscripteur" maxlength="200"></label>
+        <label>Branche<input id="t-branche" maxlength="100" placeholder="ex. RC automobile"></label>
+        <label>Immatriculation<input id="t-immatriculation" maxlength="50"></label>
+        <label>Début de couverture<input id="t-date_debut" type="date"></label>
+        <label>Fin de couverture<input id="t-date_fin" type="date"></label>
+        <label>Lien de l'image (https, facultatif)<input id="t-image_url" type="url" pattern="https://.+" maxlength="500" placeholder="https://…"></label>
       </div>
-      <button class="primary" style="margin-top:10px">Ajouter la facture de test</button>
+      <button class="primary" style="margin-top:10px">Ajouter l'attestation de test</button>
     </form>
-    <p id="f-msg" class="muted" role="status"></p>
-    <div class="scroll" id="f-list"></div>
+    <p id="t-msg" class="muted" role="status"></p>
+    <div class="scroll" id="t-list"></div>
   </div>
   <div class="card">
     <strong>Paramètres de l'agent</strong>
@@ -331,14 +331,14 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
       <div class="grid" style="margin-top:12px">
         <label>Modèle OpenAI<input id="p-model" maxlength="100" required></label>
         <label>Effort — assistant<select id="p-effort_chat"></select></label>
-        <label>Effort — vérification de facture<select id="p-effort_facture"></select></label>
-        <label class="check"><input type="checkbox" id="p-recherche_dgi"> Recherche sur dgi.gouv.cd</label>
+        <label>Effort — vérification d'attestation<select id="p-effort_attestation"></select></label>
+        <label class="check"><input type="checkbox" id="p-recherche_arca"> Recherche sur arca.cd</label>
         <label>Vérification QR code<select id="p-verification_qr_mode"><option value="test">Test (table Supabase)</option><option value="live">Live (API de vérification)</option></select></label>
       </div>
       <label>Extraction de la référence dans le QR code (expression régulière, groupe « ref »)<input id="p-qr_reference_regex" class="code" maxlength="500" spellcheck="false" style="font-family:ui-monospace,Menlo,monospace;font-size:13px"></label>
       <label>Instructions de l'assistant<textarea id="p-instructions_chat" class="code" rows="12" required></textarea></label>
-      <label>Instructions de la vérification de facture<textarea id="p-instructions_facture" class="code" rows="10" required></textarea></label>
-      <label>Règles de facture (JSON)<textarea id="p-regles_facture" class="code" rows="14" spellcheck="false" required></textarea></label>
+      <label>Instructions de la vérification d'attestation<textarea id="p-instructions_attestation" class="code" rows="10" required></textarea></label>
+      <label>Règles de contrôle et listes des opérateurs agréés (JSON)<textarea id="p-regles_attestation" class="code" rows="14" spellcheck="false" required></textarea></label>
       <div class="row-wrap" style="margin-top:12px"><button class="primary">Enregistrer</button><button type="button" class="ghost" id="p-defaults">Rétablir les valeurs par défaut</button></div>
       <p id="p-msg" class="muted" role="status"></p>
     </form>
@@ -351,7 +351,7 @@ const md=t=>DOMPurify.sanitize(marked.parse(t||''));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.tab).classList.add('on');if(b.dataset.tab==='base')loadKb();if(b.dataset.tab==='admin')loadAdmin();});
 
 // ---------------- connexion : Supabase Auth appelé depuis le navigateur ; le serveur vérifie le jeton à chaque requête
-let CFG=null,sess=null,me=null,refreshing=null;const SKEY='agentFiscalSession';
+let CFG=null,sess=null,me=null,refreshing=null;const SKEY='assistantArcaSession';
 function saveSess(s){sess=s;try{s?localStorage.setItem(SKEY,JSON.stringify(s)):localStorage.removeItem(SKEY);}catch{}}
 try{sess=JSON.parse(localStorage.getItem(SKEY)||'null');}catch{sess=null;}
 async function authToken(grant,body){
@@ -420,7 +420,7 @@ $('#photo').onchange=async()=>{for(const f of $('#photo').files){if(pending.leng
 async function ask(text,images=[]){
   if(!text.trim()&&!images.length)return; $('#send').disabled=true;
   history.push({role:'user',content:text,images}); bubble('user',images.map((u,i)=>`<img src="${u}" alt="Photo ${i+1}">`).join('')+esc(text));
-  const box=bubble('bot','<span class="muted">Recherche dans la base…</span>'); let acc='';
+  const box=bubble('bot','<span class="muted">Recherche dans les textes…</span>'); let acc='';
   try{
     const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
     if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
@@ -441,43 +441,45 @@ $('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').va
 // Sur téléphone, Entrée = retour à la ligne ; on envoie avec le bouton.
 $('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('#chat-form').requestSubmit();}};
 document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>ask(b.textContent));
-// Panneau « régime fiscal » : ouvert par défaut sur ordinateur, fermé sur téléphone ; le choix est mémorisé.
+// Panneau « Analyser ma situation » : ouvert par défaut sur ordinateur, fermé sur téléphone ; le choix est mémorisé.
 const side=$('#side'),isMobile=()=>matchMedia('(max-width:800px)').matches;
 const syncSide=()=>$('#layout').classList.toggle('collapsed',!side.open);
 try{const v=localStorage.getItem('sideOpen');side.open=v===null?!isMobile():v==='1';}catch{side.open=!isMobile();}
 syncSide();side.addEventListener('toggle',()=>{syncSide();try{localStorage.setItem('sideOpen',side.open?'1':'0');}catch{}});
-$('#r-go').onclick=()=>{if(isMobile())side.open=false;const ca=$('#r-ca').value;ask(`Détermine mon régime fiscal en RDC et mes obligations (impôts, déclarations, échéances, centre des impôts de rattachement, obligation de facture normalisée).
-- Chiffre d'affaires annuel : ${ca?Number(ca).toLocaleString('fr-FR'):'non précisé'} ${$('#r-dev').value}
-- Forme juridique : ${$('#r-forme').value}
-- Secteur : ${$('#r-sect').value||'non précisé'}
-- Province : ${$('#r-prov').value||'non précisée'}`);};
+$('#r-go').onclick=()=>{if(isMobile())side.open=false;ask(`Analyse ma situation au regard de la réglementation des assurances en RDC : obligations d'assurance, droits, démarches et opérateurs agréés concernés.
+- Profil : ${$('#r-profil').value}
+- Besoin : ${$('#r-besoin').value}
+- Activité ou bien à assurer : ${$('#r-objet').value||'non précisé'}
+- Province : ${$('#r-prov').value||'non précisée'}
+- Précisions : ${$('#r-detail').value||'aucune'}`);};
 
-// ---------------- facture
+// ---------------- analyse d'un certificat ou d'une police
 const drop=$('#drop'),file=$('#file');
 drop.onclick=()=>file.click();drop.ondragover=e=>{e.preventDefault();drop.classList.add('hover')};drop.ondragleave=()=>drop.classList.remove('hover');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hover');if(e.dataTransfer.files[0])verify(e.dataTransfer.files[0]);};
-file.onchange=()=>file.files[0]&&verify(file.files[0]);
+file.onchange=()=>{const f=file.files[0];file.value='';f&&verify(f);};
 const LBL={conforme:'Conforme',non_conforme:'Non conforme',a_verifier:'À vérifier'};
+const frDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d||'');return m?`${m[3]}/${m[2]}/${m[1]}`:esc(d||'—');};
 async function verify(f){
-  $('#f-status').textContent=`Analyse de « ${f.name} » en cours (30 s à 2 min)…`;$('#f-result').innerHTML='';
+  $('#d-status').textContent=`Analyse de « ${f.name} » en cours (30 s à 2 min)…`;$('#d-result').innerHTML='';
   const fd=new FormData();fd.append('fichier',f);
-  try{const r=await api('/api/verifier-facture',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
-    $('#f-status').textContent='';const x=j.extraction,cls={'CONFORME':'s-conforme','NON CONFORME':'s-non_conforme','À VÉRIFIER':'s-a_verifier'}[j.verdict];
-    const lignes=(x.lignes||[]).map(l=>`<tr><td>${esc(l.designation)}</td><td>${l.quantite??''}</td><td>${l.prix_unitaire_ht??''}</td><td>${l.taux_tva??''}</td><td>${l.montant_ht??''}</td></tr>`).join('');
-    const ctl=j.controles.map(c=>`<tr><td>${esc(c.point)}</td><td><span class="badge s-${c.statut}">${LBL[c.statut]}</span></td><td>${esc(c.explication)}${c.reference?`<br><span class="muted">Réf. : ${esc(c.reference)}</span>`:''}</td><td class="muted">${c.source==='analyse_ia'?'IA':'Calcul'}</td></tr>`).join('');
-    $('#f-result').innerHTML=`<div class="card"><span class="verdict ${cls}">${j.verdict}</span> <span class="muted">Score ${j.score}% · ${j.non_conforme} non conforme(s) · ${j.a_verifier} à vérifier</span>
+  try{const r=await api('/api/verifier-attestation',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
+    $('#d-status').textContent='';const x=j.extraction,v=x.vehicule||{},cls={'CONFORME':'s-conforme','NON CONFORME':'s-non_conforme','À VÉRIFIER':'s-a_verifier'}[j.verdict];
+    const ctl=j.controles.map(c=>`<tr><td>${esc(c.point)}</td><td><span class="badge s-${c.statut}">${LBL[c.statut]}</span></td><td>${esc(c.explication)}${c.reference?`<br><span class="muted">Réf. : ${esc(c.reference)}</span>`:''}</td><td class="muted">${c.source==='analyse_ia'?'IA':'Contrôle'}</td></tr>`).join('');
+    const vehicule=Object.values(v).some(Boolean)?`<div><strong>Véhicule</strong><br>${esc([v.nature,v.type,v.marque].filter(Boolean).join(' · ')||'—')}<br>Immatriculation : ${esc(v.immatriculation||'—')}<br>Châssis : ${esc(v.chassis||'—')}</div>`:'';
+    $('#d-result').innerHTML=`<div class="card"><span class="verdict ${cls}">${j.verdict}</span> <span class="muted">Score ${j.score}% · ${j.non_conforme} non conforme(s) · ${j.a_verifier} à vérifier</span>
       <div style="margin-top:10px">${md(x.synthese)}</div></div>
-      <div class="card grid"><div><strong>Émetteur</strong><br>${esc(x.emetteur.nom)}<br>NIF : ${esc(x.emetteur.nif)}<br>RCCM : ${esc(x.emetteur.rccm)}</div>
-      <div><strong>Client</strong><br>${esc(x.client.nom)}<br>NIF : ${esc(x.client.nif)}</div>
-      <div><strong>Facture</strong><br>N° ${esc(x.numero_facture)}<br>Date : ${esc(x.date_emission)}<br>Devise : ${esc(x.devise)}</div>
-      <div><strong>Sécurité DEF/MCF</strong><br>Code : ${esc(x.securite.code_def_mcf)}<br>QR code : ${x.securite.qr_code_present?'oui':'non'}<br>Compteur : ${esc(x.securite.compteur)}</div></div>
-      <div class="card scroll"><strong>Lignes</strong><table class="ctl"><tr><th>Désignation</th><th>Qté</th><th>PU HT</th><th>TVA %</th><th>Montant HT</th></tr>${lignes}
-      <tr><td colspan="4"><b>Total HT / TVA / TTC</b></td><td><b>${x.total_ht??'?'} / ${x.total_tva??'?'} / ${x.total_ttc??'?'}</b></td></tr></table></div>
+      <div class="card grid"><div><strong>Assureur</strong><br>${esc(x.assureur.nom||'—')}<br>Agrément ARCA : ${esc(x.assureur.numero_agrement||'—')}<br><span class="muted">${esc(x.assureur.adresse||'')}</span></div>
+      ${x.intermediaire.nom?`<div><strong>Intermédiaire</strong><br>${esc(x.intermediaire.nom)}<br>Agrément : ${esc(x.intermediaire.numero_agrement||'—')}</div>`:''}
+      <div><strong>Souscripteur</strong><br>${esc(x.souscripteur.nom||'—')}<br><span class="muted">${esc([x.souscripteur.profession,x.souscripteur.adresse].filter(Boolean).join(' · '))}</span></div>
+      <div><strong>${esc(x.type_document||'Document')}</strong>${x.provisoire?' <span class="badge s-a_verifier">provisoire</span>':''}<br>Branche : ${esc(x.branche||'—')}<br>Contrat : ${esc(x.numero_contrat||'—')}<br>Du ${frDate(x.date_debut)} au ${frDate(x.date_fin)}</div>
+      ${vehicule}
+      <div><strong>Sécurité</strong><br>QR code : ${x.securite.qr_code_present?'oui':'non'}<br>Hologramme : ${esc(x.securite.hologramme_numero||'—')}<br>Cachet et signature : ${x.securite.cachet_signature?'oui':'non'}</div></div>
       <div class="card scroll"><strong>Contrôles</strong><table class="ctl"><tr><th>Point</th><th>Statut</th><th>Détail</th><th>Origine</th></tr>${ctl}</table></div>`;
-  }catch(e){$('#f-status').innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
+  }catch(e){$('#d-status').innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
 }
 
-// ---------------- QR code (simulation)
+// ---------------- QR code
 const qrDrop=$('#qr-drop'),qrFile=$('#qr-file');
 qrDrop.onclick=()=>qrFile.click();$('#qr-pick').onclick=()=>qrFile.click();
 // Sur téléphone, « Scanner » ouvre directement l'appareil photo arrière.
@@ -485,8 +487,8 @@ $('#qr-scan').onclick=()=>$('#qr-camera').click();$('#qr-camera').onchange=()=>{
 qrDrop.ondragover=e=>{e.preventDefault();qrDrop.classList.add('hover');};qrDrop.ondragleave=()=>qrDrop.classList.remove('hover');
 qrDrop.ondrop=e=>{e.preventDefault();qrDrop.classList.remove('hover');if(e.dataTransfer.files[0])verifyQr(e.dataTransfer.files[0]);};
 qrFile.onchange=()=>{const f=qrFile.files[0];qrFile.value='';f&&verifyQr(f);};
-const QR={certifiee:['s-conforme','FACTURE VÉRIFIÉE'],non_trouvee:['s-non_conforme','RÉFÉRENCE INCONNUE'],illisible:['s-a_verifier','QR CODE ILLISIBLE'],
-  reference_absente:['s-a_verifier','RÉFÉRENCE ABSENTE'],indisponible:['s-a_verifier','VÉRIFICATION INDISPONIBLE']};
+const QR={valide:['s-conforme','ATTESTATION VALIDE'],expiree:['s-non_conforme','COUVERTURE EXPIRÉE'],non_trouvee:['s-non_conforme','RÉFÉRENCE INCONNUE'],
+  illisible:['s-a_verifier','QR CODE ILLISIBLE'],reference_absente:['s-a_verifier','RÉFÉRENCE ABSENTE'],indisponible:['s-a_verifier','VÉRIFICATION INDISPONIBLE']};
 // Photo de téléphone réduite avant l'envoi (assez nette pour lire le QR code, plus rapide sur réseau mobile).
 async function photoQr(f){if(f.size<1.5e6)return f;try{const u=await shrink(f,2200);return await(await fetch(u)).blob();}catch{return f;}}
 async function verifyQr(f){
@@ -494,13 +496,14 @@ async function verifyQr(f){
   const fd=new FormData();fd.append('fichier',await photoQr(f),f.name||'qr.jpg');
   try{const r=await api('/api/verifier-qr',{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);
     const [cls,lbl]=QR[j.statut]||['s-a_verifier',j.statut];
-    const rows=Object.entries(j.facture||{}).map(([k,v])=>`<tr><td class="muted">${esc(k.replace(/_/g,' '))}</td><td>${esc(typeof v==='object'?JSON.stringify(v):v)}</td></tr>`).join('');
+    const val=(k,v)=>/^date_/.test(k)?frDate(v):esc(typeof v==='object'?JSON.stringify(v):v);
+    const rows=Object.entries(j.attestation||{}).map(([k,v])=>`<tr><td class="muted">${esc(k.replace(/_/g,' '))}</td><td>${val(k,v)}</td></tr>`).join('');
     out.innerHTML=`<span class="verdict ${cls}">${lbl}</span>
       <span class="badge ${j.mode==='live'?'s-conforme':'s-a_verifier'}" style="margin-left:6px">${j.mode==='live'?'Mode live':'Mode test'}</span>
       <p style="margin:10px 0 4px">${esc(j.message)}</p>
       ${j.reference?`<p class="muted" style="margin:0 0 8px">Référence : <b style="color:var(--ink)">${esc(j.reference)}</b></p>`:''}
       ${rows?`<div class="scroll"><table class="ctl">${rows}</table></div>`:''}
-      ${j.image_url?`<img src="${esc(j.image_url)}" alt="Image de la facture" style="max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px">`:''}
+      ${j.image_url?`<img src="${esc(j.image_url)}" alt="Image du certificat" style="max-width:100%;margin-top:10px;border:1px solid var(--line);border-radius:8px">`:''}
       ${j.qr?`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Contenu lu dans le QR code</summary><code style="word-break:break-all">${esc(j.qr)}</code></details>`:''}`;
   }catch(e){out.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;}
 }
@@ -510,28 +513,28 @@ async function loadKb(reload){let j;try{const r=await api(reload?'/api/base/rech
   catch(e){$('#kb').innerHTML=`<p class="s-non_conforme">${esc(e.message)}</p>`;return;}
   const rows=j.documents.map(d=>`<tr><td>${esc(d.fichier)}</td><td>${d.pages}</td><td>${d.taille_ko} Ko</td><td>${d.texte_extractible?'oui':'<span class="badge s-a_verifier">scan</span>'}</td></tr>`).join('');
   $('#kb').innerHTML=`<p class="muted">Mode : <b>${j.mode}</b> · ${j.nb_documents} document(s) · ${j.nb_pages} pages · ${j.taille_mo} Mo<br>Dossier : <code>${esc(j.dossier)}</code></p>
-  ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th></tr>${rows}</table></div>`:'<p>Aucun PDF. Ajoutez les textes DGI dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
+  ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th></tr>${rows}</table></div>`:'<p>Aucun PDF. Ajoutez les textes de l\'ARCA dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
   ${j.erreurs.map(e=>`<p class="s-non_conforme">${esc(e)}</p>`).join('')}`;}
 $('#reload').onclick=()=>loadKb(true);
 
 // ---------------- administration (réservée aux admins ; le serveur vérifie aussi le rôle)
 const EFFORTS=['minimal','low','medium','high'];
-['#p-effort_chat','#p-effort_facture'].forEach(s=>$(s).innerHTML=EFFORTS.map(e=>`<option>${e}</option>`).join(''));
+['#p-effort_chat','#p-effort_attestation'].forEach(s=>$(s).innerHTML=EFFORTS.map(e=>`<option>${e}</option>`).join(''));
 const JSONH={'Content-Type':'application/json'};
 const errText=j=>Array.isArray(j.detail)?j.detail.map(d=>`${(d.loc||[]).slice(-1)[0]} : ${d.msg}`).join(' · '):j.detail;
 async function call(path,opts){const r=await api(path,opts);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(errText(j)||r.statusText);return j;}
 function say(sel,text,kind){const el=$(sel);el.className=kind==='ko'?'s-non_conforme':kind==='ok'?'s-conforme':'muted';el.style.background='none';el.textContent=text;}
-function loadAdmin(){loadUsers();loadFactures();loadParams();}
+function loadAdmin(){loadUsers();loadAttestations();loadParams();}
 let pDefaults=null;
-function fillParams(v){$('#p-model').value=v.model;$('#p-effort_chat').value=v.effort_chat;$('#p-effort_facture').value=v.effort_facture;
-  $('#p-recherche_dgi').checked=v.recherche_dgi;$('#p-instructions_chat').value=v.instructions_chat;$('#p-instructions_facture').value=v.instructions_facture;
-  $('#p-regles_facture').value=JSON.stringify(v.regles_facture,null,2);
+function fillParams(v){$('#p-model').value=v.model;$('#p-effort_chat').value=v.effort_chat;$('#p-effort_attestation').value=v.effort_attestation;
+  $('#p-recherche_arca').checked=v.recherche_arca;$('#p-instructions_chat').value=v.instructions_chat;$('#p-instructions_attestation').value=v.instructions_attestation;
+  $('#p-regles_attestation').value=JSON.stringify(v.regles_attestation,null,2);
   $('#p-verification_qr_mode').value=v.verification_qr_mode;$('#p-qr_reference_regex').value=v.qr_reference_regex;}
 async function loadParams(){try{const j=await call('/api/admin/parametres');pDefaults=j.defauts;fillParams(j.valeurs);say('#p-msg','');}catch(e){say('#p-msg',e.message,'ko');}}
 $('#p-form').onsubmit=async e=>{e.preventDefault();let regles;
-  try{regles=JSON.parse($('#p-regles_facture').value);}catch{say('#p-msg','Règles de facture : JSON invalide (vérifiez les virgules et guillemets).','ko');return;}
-  const body={model:$('#p-model').value.trim(),effort_chat:$('#p-effort_chat').value,effort_facture:$('#p-effort_facture').value,recherche_dgi:$('#p-recherche_dgi').checked,
-    instructions_chat:$('#p-instructions_chat').value,instructions_facture:$('#p-instructions_facture').value,regles_facture:regles,
+  try{regles=JSON.parse($('#p-regles_attestation').value);}catch{say('#p-msg','Règles de contrôle : JSON invalide (vérifiez les virgules et guillemets).','ko');return;}
+  const body={model:$('#p-model').value.trim(),effort_chat:$('#p-effort_chat').value,effort_attestation:$('#p-effort_attestation').value,recherche_arca:$('#p-recherche_arca').checked,
+    instructions_chat:$('#p-instructions_chat').value,instructions_attestation:$('#p-instructions_attestation').value,regles_attestation:regles,
     verification_qr_mode:$('#p-verification_qr_mode').value,qr_reference_regex:$('#p-qr_reference_regex').value};
   try{fillParams(await call('/api/admin/parametres',{method:'PUT',headers:JSONH,body:JSON.stringify(body)}));say('#p-msg','Paramètres enregistrés : ils s\'appliquent aux prochaines questions (sous 30 s).','ok');}
   catch(err){say('#p-msg',err.message,'ko');}};
@@ -576,29 +579,30 @@ $('#u-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!
       await call(`/api/admin/utilisateurs/${id}`,{method:'DELETE'});say('#u-msg',`Compte ${email} supprimé.`,'ok');loadUsers();}}
   catch(err){say('#u-msg',err.message,'ko');}};
 
-// ---------------- factures de test (vérification QR, mode test)
-const F_CHAMPS=['reference','numero_facture','emetteur','nif_emetteur','client','date_emission','total_ttc','devise','code_def','image_url'];
-const fmtMontant=(v,d)=>v==null?'—':`${Number(v).toLocaleString('fr-FR')} ${d||''}`;
-async function loadFactures(){try{const list=await call('/api/admin/factures-test');
-    $('#f-list').innerHTML=list.length?`<table class="ctl"><tr><th>Référence</th><th>Émetteur</th><th>Total TTC</th><th>Date</th><th></th></tr>${list.map(f=>`<tr data-ref="${esc(f.reference)}">
-      <td><b>${esc(f.reference)}</b>${f.numero_facture&&f.numero_facture!==f.reference?`<br><span class="muted">N° ${esc(f.numero_facture)}</span>`:''}</td>
-      <td>${esc(f.emetteur||'—')}${f.nif_emetteur?`<br><span class="muted">NIF ${esc(f.nif_emetteur)}</span>`:''}</td>
-      <td>${esc(fmtMontant(f.total_ttc,f.devise))}</td><td class="muted">${esc(f.date_emission||'—')}</td>
+// ---------------- attestations de test (vérification QR, mode test)
+const T_CHAMPS=['reference','numero_contrat','assureur','numero_agrement','souscripteur','branche','immatriculation','date_debut','date_fin','image_url'];
+const expiree=a=>a.date_fin&&a.date_fin<new Date().toISOString().slice(0,10);
+async function loadAttestations(){try{const list=await call('/api/admin/attestations-test');
+    $('#t-list').innerHTML=list.length?`<table class="ctl"><tr><th>Référence</th><th>Assureur</th><th>Souscripteur</th><th>Couverture</th><th></th></tr>${list.map(a=>`<tr data-ref="${esc(a.reference)}">
+      <td><b>${esc(a.reference)}</b>${a.numero_contrat?`<br><span class="muted">Contrat ${esc(a.numero_contrat)}</span>`:''}</td>
+      <td>${esc(a.assureur||'—')}${a.numero_agrement?`<br><span class="muted">Agrément ${esc(a.numero_agrement)}</span>`:''}</td>
+      <td>${esc(a.souscripteur||'—')}${a.immatriculation?`<br><span class="muted">${esc(a.immatriculation)}</span>`:''}</td>
+      <td class="muted">${a.date_debut||a.date_fin?`${frDate(a.date_debut)} → ${frDate(a.date_fin)}`:'—'}${expiree(a)?' <span class="badge s-non_conforme">expirée</span>':''}</td>
       <td style="white-space:nowrap"><button type="button" class="ghost" data-act="qr">QR code</button> <button type="button" class="ghost danger" data-act="del">Supprimer</button></td></tr>`).join('')}</table>`
-      :'<p class="muted">Aucune facture de test pour l\'instant.</p>';}
-  catch(e){say('#f-msg',e.message,'ko');}}
-$('#f-add').onsubmit=async e=>{e.preventDefault();const body={};
-  for(const k of F_CHAMPS){const v=$('#f-'+k).value.trim();if(v)body[k]=k==='total_ttc'?Number(v):v;}
-  try{const f=await call('/api/admin/factures-test',{method:'POST',headers:JSONH,body:JSON.stringify(body)});
-    $('#f-add').reset();say('#f-msg',`Facture de test ${f.reference} ajoutée.`,'ok');loadFactures();}
-  catch(err){say('#f-msg',err.message,'ko');}};
-$('#f-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const ref=b.closest('tr').dataset.ref,chemin=encodeURIComponent(ref);
-  try{if(b.dataset.act==='qr'){const r=await api(`/api/admin/factures-test-qr/${chemin}`);if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
+      :'<p class="muted">Aucune attestation de test pour l\'instant.</p>';}
+  catch(e){say('#t-msg',e.message,'ko');}}
+$('#t-add').onsubmit=async e=>{e.preventDefault();const body={};
+  for(const k of T_CHAMPS){const v=$('#t-'+k).value.trim();if(v)body[k]=v;}
+  try{const a=await call('/api/admin/attestations-test',{method:'POST',headers:JSONH,body:JSON.stringify(body)});
+    $('#t-add').reset();say('#t-msg',`Attestation de test ${a.reference} ajoutée.`,'ok');loadAttestations();}
+  catch(err){say('#t-msg',err.message,'ko');}};
+$('#t-list').onclick=async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const ref=b.closest('tr').dataset.ref,chemin=encodeURIComponent(ref);
+  try{if(b.dataset.act==='qr'){const r=await api(`/api/admin/attestations-test-qr/${chemin}`);if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
       const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=`qr-${ref.replace(/[^A-Za-z0-9._-]/g,'_')}.png`;a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('#f-msg',`QR code de ${ref} téléchargé : affichez-le ou imprimez-le, puis scannez-le dans « Vérifier une facture ».`,'ok');}
-    else if(b.dataset.act==='del'){if(!confirm(`Supprimer la facture de test ${ref} ?`))return;
-      await call(`/api/admin/factures-test/${chemin}`,{method:'DELETE'});say('#f-msg',`Facture de test ${ref} supprimée.`,'ok');loadFactures();}}
-  catch(err){say('#f-msg',err.message,'ko');}};
+      setTimeout(()=>URL.revokeObjectURL(a.href),5000);say('#t-msg',`QR code de ${ref} téléchargé : affichez-le ou imprimez-le, puis scannez-le dans « Vérifier une attestation ».`,'ok');}
+    else if(b.dataset.act==='del'){if(!confirm(`Supprimer l'attestation de test ${ref} ?`))return;
+      await call(`/api/admin/attestations-test/${chemin}`,{method:'DELETE'});say('#t-msg',`Attestation de test ${ref} supprimée.`,'ok');loadAttestations();}}
+  catch(err){say('#t-msg',err.message,'ko');}};
 </script>
 </body>
 </html>

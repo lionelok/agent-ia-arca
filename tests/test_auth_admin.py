@@ -66,7 +66,7 @@ def test_roles():
 
 def test_parametres_enregistres_et_appliques(supabase_simule, monkeypatch):
     j = http.get("/api/admin/parametres", headers=h("tok-admin")).json()
-    v = {**j["valeurs"], "model": "gpt-test", "recherche_dgi": False, "effort_chat": "low"}
+    v = {**j["valeurs"], "model": "gpt-test", "recherche_arca": False, "effort_chat": "low"}
     assert http.put("/api/admin/parametres", json=v, headers=h("tok-admin")).status_code == 200
     assert supabase_simule["model"] == "gpt-test"
     calls = {}
@@ -88,8 +88,10 @@ def test_parametres_enregistres_et_appliques(supabase_simule, monkeypatch):
 def test_parametres_invalides_refuses():
     v = http.get("/api/admin/parametres", headers=h("tok-admin")).json()["valeurs"]
     for bad in ({"effort_chat": "turbo"}, {"model": ""},
-                {"regles_facture": {**v["regles_facture"], "taux_tva_autorises": ["seize"]}},
-                {"regles_facture": {**v["regles_facture"], "format_nif_regex": "(["}}):
+                {"regles_attestation": {**v["regles_attestation"], "devises_acceptees": "CDF"}},
+                {"regles_attestation": {**v["regles_attestation"], "assureurs_agrees": [{"agrement": "12001"}]}},
+                {"regles_attestation": {**v["regles_attestation"], "duree_max_certificat_provisoire_jours": "un mois"}},
+                {"regles_attestation": {**v["regles_attestation"], "format_agrement_regex": "(["}}):
         assert http.put("/api/admin/parametres", json={**v, **bad}, headers=h("tok-admin")).status_code == 422, bad
 
 

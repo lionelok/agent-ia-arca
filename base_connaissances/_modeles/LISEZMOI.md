@@ -1,2 +1,3 @@
-# _modeles (non indexé)
-Modèles de fiches de synthèse à remplir puis exporter en PDF dans 06_circulaires_notes_faq/.
+# Modèles (non indexé)
+
+Modèles de travail, dont la fiche de synthèse réglementaire. Ce dossier n'est pas lu par l'agent.

@@ -1,4 +1,4 @@
--- Agent Fiscal RDC : tables Supabase (à exécuter une fois dans Supabase → SQL Editor).
+-- Assistant ARCA : tables Supabase (à exécuter une fois dans Supabase → SQL Editor).
 -- Le serveur y accède avec la clé service_role ; le navigateur ne lit rien directement.
 
 -- 1. Profils : rôle de chaque compte ('public' ou 'admin') et fin d'un éventuel blocage.
@@ -43,23 +43,27 @@ insert into public.agent_settings (id) values (1) on conflict (id) do nothing;
 --    puis remplacez l'adresse ci-dessous et exécutez cette ligne.
 -- update public.profiles set role = 'admin' where email = 'votre.adresse@exemple.com';
 
--- 4. Vérification par QR code, mode test :
-create table if not exists public.factures_reference (
-  reference text primary key check (reference ~ '^[A-Za-z0-9][A-Za-z0-9./_-]{2,63}$'),
-  numero_facture text,
-  emetteur text,
-  nif_emetteur text,
-  client text,
-  date_emission date,
-  total_ttc numeric,
-  devise text,
-  code_def text,
-  image_url text,           -- facultatif : lien https vers l'image de la facture
-  created_at timestamptz not null default now()
-);
-alter table public.factures_reference enable row level security;  -- aucune policy : lecture par le serveur uniquement
+-- 4. Vérification des attestations par QR code, mode test :
 
--- Facture d'exemple : son QR code est exemples/qr_facture_test.png
-insert into public.factures_reference (reference, numero_facture, emetteur, nif_emetteur, client, date_emission, total_ttc, devise, code_def)
-values ('EX-2026-0001', 'EX-2026-0001', 'Société Exemple SARL', 'A0000000T', 'Client Exemple', '2026-11-01', 1160000, 'CDF', 'TEST-DEF-0001')
+create table if not exists public.attestations_reference (
+  reference text primary key check (reference ~ '^[A-Za-z0-9][A-Za-z0-9./_-]{2,63}$'),
+  numero_contrat text,
+  assureur text,
+  numero_agrement text,     -- agrément ARCA de l'assureur, ex. 12001
+  souscripteur text,
+  branche text,             -- ex. RC automobile
+  immatriculation text,
+  date_debut date,
+  date_fin date,
+  image_url text,           -- facultatif : lien https vers l'image du certificat
+  created_at timestamptz not null default now(),
+  check (date_debut is null or date_fin is null or date_debut <= date_fin)
+);
+alter table public.attestations_reference enable row level security;  -- aucune policy : lecture par le serveur uniquement
+
+-- Attestation d'exemple : son QR code est exemples/qr_attestation_test.png
+insert into public.attestations_reference (reference, numero_contrat, assureur, numero_agrement, souscripteur, branche,
+                                           immatriculation, date_debut, date_fin)
+values ('EX-RC-2026-0001', 'POL-AUTO-2026-0001', 'Assureur Exemple SA', '00000', 'Souscripteur Exemple', 'RC automobile',
+        'TEST-0001', '2026-01-01', '2030-12-31')
 on conflict (reference) do nothing;

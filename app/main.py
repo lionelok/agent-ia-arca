@@ -1,4 +1,4 @@
-"""Agent Fiscal RDC — serveur web (FastAPI).
+"""Assistant ARCA — serveur web (FastAPI).
 
 Lancer :  uvicorn app.main:app --reload   puis ouvrir http://localhost:8000
 """
@@ -24,14 +24,14 @@ from PIL import UnidentifiedImageError
 from pydantic import BaseModel, Field
 
 from . import parametres, supa
-from .invoice import ExtractionFacture, controles, verdict
+from .attestation import ExtractionAttestation, controles, parse_date, verdict
 from .knowledge import KnowledgeBase
 from . import qr
 
-log = logging.getLogger("agent_fiscal")
+log = logging.getLogger("agent_arca")
 MAX_UPLOAD_MB = 20
-# Site officiel de la DGI, consultable par l'assistant (recherche web limitée à ce domaine).
-DGI_WEB_SEARCH = {"type": "web_search", "filters": {"allowed_domains": ["dgi.gouv.cd"]}}
+# Site officiel de l'ARCA, consultable par l'assistant (recherche web limitée à ce domaine).
+ARCA_WEB_SEARCH = {"type": "web_search", "filters": {"allowed_domains": ["arca.cd"]}}
 IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif"}
 
 def _strip_defaults(node):
@@ -43,10 +43,10 @@ def _strip_defaults(node):
     return node
 
 
-FACTURE_SCHEMA = _strip_defaults(to_strict_json_schema(ExtractionFacture))
+ATTESTATION_SCHEMA = _strip_defaults(to_strict_json_schema(ExtractionAttestation))
 
 ROOT = Path(__file__).resolve().parent.parent
-app = FastAPI(title="Agent Fiscal RDC")
+app = FastAPI(title="Assistant ARCA")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 kb = KnowledgeBase()
 client: openai.OpenAI | None = None
@@ -156,7 +156,7 @@ def base_reload():
 
 @app.get("/api/regles", dependencies=CONNECTE)
 def regles():
-    return parametres.current().regles_facture
+    return parametres.current().regles_attestation
 
 
 # ----------------------------------------------------------------- assistant
@@ -209,7 +209,7 @@ def _build_messages(history: list[ChatMessage]) -> list[dict]:
 def chat(req: ChatRequest):
     messages = _build_messages(req.messages)
     p = parametres.current()
-    outils = {"tools": [DGI_WEB_SEARCH]} if p.recherche_dgi else {}
+    outils = {"tools": [ARCA_WEB_SEARCH]} if p.recherche_arca else {}
 
     def gen():
         try:
@@ -230,7 +230,7 @@ def chat(req: ChatRequest):
                 final = stream.get_final_response()
             if refus:
                 yield _sse("delta", "\n\n_La demande n'a pas pu être traitée. Reformulez la question._")
-            # Les PDF sont cités dans le texte (cf. SYSTEM_CHAT) ; les pages de dgi.gouv.cd arrivent en annotations.
+            # Les PDF sont cités dans le texte (cf. SYSTEM_CHAT) ; les pages de arca.cd arrivent en annotations.
             sources = [
                 {"document": a.title or a.url, "url": a.url, "page": None, "extrait": ""}
                 for item in final.output if item.type == "message"
@@ -254,50 +254,51 @@ def chat(req: ChatRequest):
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
-# ------------------------------------------------------ vérification facture
-@app.post("/api/verifier-facture", dependencies=CONNECTE)
-async def verifier_facture(fichier: UploadFile = File(...)):
+# -------------------------------------------------- vérification d'attestation
+@app.post("/api/verifier-attestation", dependencies=CONNECTE)
+async def verifier_attestation(fichier: UploadFile = File(...)):
     data = await fichier.read()
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
         raise HTTPException(413, f"Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo).")
     ctype = (fichier.content_type or "").lower()
     if ctype == "application/pdf" or fichier.filename.lower().endswith(".pdf"):
-        facture_block = {"type": "input_file", "filename": "facture_a_verifier.pdf",
-                         "file_data": "data:application/pdf;base64," + base64.standard_b64encode(data).decode()}
+        doc_block = {"type": "input_file", "filename": "attestation_a_verifier.pdf",
+                     "file_data": "data:application/pdf;base64," + base64.standard_b64encode(data).decode()}
     elif ctype in IMAGE_TYPES:
-        facture_block = {"type": "input_image",
-                         "image_url": f"data:{ctype};base64," + base64.standard_b64encode(data).decode()}
+        doc_block = {"type": "input_image",
+                     "image_url": f"data:{ctype};base64," + base64.standard_b64encode(data).decode()}
     else:
         raise HTTPException(415, "Format accepté : PDF, PNG, JPEG, WEBP.")
 
-    content = kb.document_blocks(query="facture normalisée mentions obligatoires TVA DEF MCF QR code sanctions")
+    content = kb.document_blocks(query="certificat d'assurance mentions obligatoires véhicule responsabilité civile "
+                                       "agrément assureur garantie minimum vignette")
     content += [
-        {"type": "input_text", "text": "Ci-dessus : base de connaissances réglementaire. Ci-dessous : la facture à contrôler."},
-        facture_block,
-        {"type": "input_text", "text": "Contrôle cette facture selon tes instructions."},
+        {"type": "input_text", "text": "Ci-dessus : base de connaissances réglementaire. Ci-dessous : le document à contrôler."},
+        doc_block,
+        {"type": "input_text", "text": f"Date du jour : {date.today().isoformat()}. Contrôle ce document selon tes instructions."},
     ]
     p = parametres.current()
     try:
         resp = get_client().responses.create(
             model=p.model,
             max_output_tokens=16000,
-            instructions=p.instructions_facture,
-            reasoning={"effort": p.effort_facture},
-            text={"format": {"type": "json_schema", "name": "extraction_facture",
-                             "schema": FACTURE_SCHEMA, "strict": True}},
+            instructions=p.instructions_attestation,
+            reasoning={"effort": p.effort_attestation},
+            text={"format": {"type": "json_schema", "name": "extraction_attestation",
+                             "schema": ATTESTATION_SCHEMA, "strict": True}},
             input=[{"role": "user", "content": content}],
         )
     except Exception as exc:  # noqa: BLE001
-        log.exception("facture")
+        log.exception("attestation")
         raise HTTPException(502, _api_error(exc))
     try:
-        parsed = ExtractionFacture.model_validate_json(resp.output_text)
+        parsed = ExtractionAttestation.model_validate_json(resp.output_text)
     except ValueError:  # refus, réponse tronquée ou JSON invalide
-        log.warning("facture : sortie non exploitable (status=%s)", resp.status)
-        raise HTTPException(422, "La facture n'a pas pu être analysée. Essayez un scan plus net.")
+        log.warning("attestation : sortie non exploitable (status=%s)", resp.status)
+        raise HTTPException(422, "Le document n'a pas pu être analysé. Essayez un scan ou une photo plus nette.")
 
     ext = parsed.model_dump()
-    auto = controles(ext, p.regles_facture) if ext["est_une_facture"] else []
+    auto = controles(ext, p.regles_attestation) if ext["est_une_attestation"] else []
     ia = [{**p, "source": "analyse_ia"} for p in ext.pop("analyse")]
     tous = auto + ia
     return {"fichier": fichier.filename, "base_mode": kb.mode, **verdict(tous),
@@ -307,7 +308,7 @@ async def verifier_facture(fichier: UploadFile = File(...)):
 # ------------------------------------------------ vérification par QR code
 @app.post("/api/verifier-qr", dependencies=CONNECTE)
 async def verifier_qr(fichier: UploadFile = File(...)):
-    """QR code → numéro de référence → recherche (table Supabase en mode test, API en mode live)."""
+    """QR code → numéro de référence → recherche (table Supabase en mode test, API en mode live) → validité."""
     data = await fichier.read()
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
         raise HTTPException(413, f"Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo).")
@@ -326,16 +327,23 @@ async def verifier_qr(fichier: UploadFile = File(...)):
                 "message": "Le QR code a été lu, mais il ne contient pas de numéro de référence reconnu."}
     base["reference"] = ref
     try:
-        facture = qr.verifier_reference(ref, p.verification_qr_mode)
+        attestation = qr.verifier_reference(ref, p.verification_qr_mode)
     except qr.VerificationIndisponible as e:
         return {**base, "statut": "indisponible", "message": str(e)}
     ou = "la base de test" if p.verification_qr_mode == "test" else "la base de vérification"
-    if not facture:
+    if not attestation:
         return {**base, "statut": "non_trouvee", "message": f"La référence {ref} n'existe pas dans {ou}."}
-    image = facture.pop("image_url", None)
-    details = {k: v for k, v in facture.items() if k != "created_at" and v not in (None, "")}
-    return {**base, "statut": "certifiee", "message": f"Facture vérifiée : la référence {ref} existe dans {ou}.",
-            "facture": details, "image_url": image if isinstance(image, str) and image.startswith("https://") else None}
+    image = attestation.pop("image_url", None)
+    details = {k: v for k, v in attestation.items() if k != "created_at" and v not in (None, "")}
+    fin = parse_date(attestation.get("date_fin"))
+    if fin and fin < date.today():
+        statut, message = "expiree", f"La référence {ref} existe dans {ou}, mais la couverture a expiré le {fin:%d/%m/%Y}."
+    else:
+        statut = "valide"
+        message = f"Attestation vérifiée : la référence {ref} existe dans {ou}" + (
+            f" et la couverture est valable jusqu'au {fin:%d/%m/%Y}." if fin else ".")
+    return {**base, "statut": statut, "message": message, "attestation": details,
+            "image_url": image if isinstance(image, str) and image.startswith("https://") else None}
 
 
 # ------------------------------------------------------------ administration
@@ -344,7 +352,7 @@ TRADUCTIONS = {  # messages Supabase les plus courants, affichés aux administra
     "User not found": "Compte introuvable.",
     "Password should be": "Mot de passe trop faible.",
     "duplicate key": "Cette référence existe déjà.",
-    "factures_reference": "Table factures_reference absente : exécutez supabase/migration_003_factures_reference.sql.",
+    "attestations_reference": "Table attestations_reference absente : exécutez supabase/migration_004_attestations_reference.sql.",
 }
 
 
@@ -425,17 +433,17 @@ def admin_supprimer_utilisateur(user_id: uuid.UUID, u: dict = Depends(administra
     return {"ok": True}
 
 
-# -------------------------------------- factures de test (vérification QR, mode test)
-class FactureTest(BaseModel):
+# --------------------------------- attestations de test (vérification QR, mode test)
+class AttestationTest(BaseModel):
     reference: str = Field(pattern="^" + qr.REFERENCE.pattern + "$", description="Numéro lu dans le QR code")
-    numero_facture: str | None = Field(None, max_length=100)
-    emetteur: str | None = Field(None, max_length=200)
-    nif_emetteur: str | None = Field(None, max_length=50)
-    client: str | None = Field(None, max_length=200)
-    date_emission: date | None = None
-    total_ttc: float | None = Field(None, ge=0)
-    devise: str | None = Field(None, max_length=10)
-    code_def: str | None = Field(None, max_length=100)
+    numero_contrat: str | None = Field(None, max_length=100)
+    assureur: str | None = Field(None, max_length=200)
+    numero_agrement: str | None = Field(None, max_length=50)
+    souscripteur: str | None = Field(None, max_length=200)
+    branche: str | None = Field(None, max_length=100)
+    immatriculation: str | None = Field(None, max_length=50)
+    date_debut: date | None = None
+    date_fin: date | None = None
     image_url: str | None = Field(None, pattern=r"^https://\S+$", max_length=500)
 
 
@@ -445,35 +453,37 @@ def _reference(reference: str) -> str:
     return reference
 
 
-@app.get("/api/admin/factures-test", dependencies=ADMIN)
-def admin_factures_test():
+@app.get("/api/admin/attestations-test", dependencies=ADMIN)
+def admin_attestations_test():
     try:
-        return supa.list_test_invoices()
+        return supa.list_test_attestations()
     except supa.SupabaseError as e:
         raise _supa_http(e)
 
 
-@app.post("/api/admin/factures-test", dependencies=ADMIN, status_code=201)
-def admin_ajouter_facture_test(f: FactureTest):
-    data = {k: v for k, v in f.model_dump(mode="json").items() if v not in (None, "")}
+@app.post("/api/admin/attestations-test", dependencies=ADMIN, status_code=201)
+def admin_ajouter_attestation_test(a: AttestationTest):
+    if a.date_debut and a.date_fin and a.date_debut > a.date_fin:
+        raise HTTPException(422, "La date de début doit précéder la date de fin.")
+    data = {k: v for k, v in a.model_dump(mode="json").items() if v not in (None, "")}
     try:
-        return supa.add_test_invoice(data)
+        return supa.add_test_attestation(data)
     except supa.SupabaseError as e:
         raise _supa_http(e)
 
 
-@app.delete("/api/admin/factures-test/{reference:path}", dependencies=ADMIN)
-def admin_supprimer_facture_test(reference: str):
+@app.delete("/api/admin/attestations-test/{reference:path}", dependencies=ADMIN)
+def admin_supprimer_attestation_test(reference: str):
     try:
-        supa.delete_test_invoice(_reference(reference))
+        supa.delete_test_attestation(_reference(reference))
     except supa.SupabaseError as e:
         raise _supa_http(e)
     return {"ok": True}
 
 
-@app.get("/api/admin/factures-test-qr/{reference:path}", dependencies=ADMIN)
-def admin_qr_facture_test(reference: str):
+@app.get("/api/admin/attestations-test-qr/{reference:path}", dependencies=ADMIN)
+def admin_qr_attestation_test(reference: str):
     """QR code à afficher ou imprimer, puis scanner pour tester la vérification."""
     ref = _reference(reference)
-    return Response(qr.qr_png(f"REF:{ref}"), media_type="image/png",
+    return Response(qr.qr_png(f"CERT:{ref}"), media_type="image/png",
                     headers={"Content-Disposition": f'attachment; filename="qr-{re.sub(r"[^A-Za-z0-9._-]", "_", ref)}.png"'})
