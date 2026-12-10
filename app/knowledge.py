@@ -27,8 +27,9 @@ from pathlib import Path
 from pypdf import PdfReader
 
 BASE_DIR = Path(os.environ.get("KB_DIR", Path(__file__).resolve().parent.parent / "base_connaissances"))
-MAX_FULL_MB = float(os.environ.get("KB_MAX_FULL_MB", "20"))
-MAX_FULL_PAGES = int(os.environ.get("KB_MAX_FULL_PAGES", "450"))
+# Au-delà de ~60 pages, envoyer toute la base à chaque question coûte 30 à 40 s : on passe en mode « recherche ».
+MAX_FULL_MB = float(os.environ.get("KB_MAX_FULL_MB", "2"))
+MAX_FULL_PAGES = int(os.environ.get("KB_MAX_FULL_PAGES", "60"))
 TOP_PAGES = int(os.environ.get("KB_TOP_PAGES", "25"))
 
 _STOP = set(
