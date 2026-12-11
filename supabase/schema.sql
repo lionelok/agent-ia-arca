@@ -67,3 +67,13 @@ insert into public.attestations_reference (reference, numero_contrat, assureur, 
 values ('EX-RC-2026-0001', 'POL-AUTO-2026-0001', 'Assureur Exemple SA', '00000', 'Souscripteur Exemple', 'RC automobile',
         'TEST-0001', '2026-01-01', '2030-12-31')
 on conflict (reference) do nothing;
+
+-- 5. Fiches Markdown de la base de connaissances (onglet Base de connaissances) :
+
+create table if not exists public.base_markdown (
+  chemin text primary key check (chemin ~ '^[0-9A-Za-z][0-9A-Za-z_-]{0,63}/[A-Za-z0-9][A-Za-z0-9._ -]{0,120}\.(md|markdown)$'),
+  contenu text not null check (length(contenu) between 1 and 1000000),
+  updated_at timestamptz not null default now(),
+  updated_by uuid references auth.users (id) on delete set null
+);
+alter table public.base_markdown enable row level security;  -- aucune policy : accès serveur uniquement
