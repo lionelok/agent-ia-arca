@@ -23,7 +23,7 @@ from fastapi.staticfiles import StaticFiles
 from PIL import UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from . import parametres, supa
+from . import faq, parametres, supa
 from .attestation import ExtractionAttestation, controles, parse_date, verdict
 from .knowledge import KnowledgeBase
 from . import qr
@@ -200,6 +200,24 @@ def base_supprimer_markdown(chemin: str):
         raise _supa_http(e)
     kb.reload_markdown()
     return kb.status()
+
+
+@app.get("/api/faq", dependencies=CONNECTE)
+def questions_frequentes():
+    return faq.charger(kb)
+
+
+class Avis(BaseModel):
+    note: Literal["utile", "pas_utile"]
+    question: str = Field("", max_length=4000)
+    reponse: str = Field("", max_length=20000)
+
+
+@app.post("/api/avis", status_code=204)
+def avis(a: Avis, u: dict = Depends(utilisateur)):
+    """Retour 👍 / 👎 sur une réponse : journalisé côté serveur (pas encore stocké en base)."""
+    log.warning("avis %s de %s | question : %s | réponse : %s", a.note, u["id"],
+                a.question[:300].replace("\n", " "), a.reponse[:300].replace("\n", " "))
 
 
 @app.get("/api/regles", dependencies=CONNECTE)

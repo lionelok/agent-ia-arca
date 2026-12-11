@@ -2,273 +2,411 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistant ARCA</title>
-<meta name="theme-color" content="#1b4962">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 4 6.5v8.2C4 22.4 9.1 28.4 16 30c6.9-1.6 12-7.6 12-15.3V6.5z' fill='%231b4962'/%3E%3Cpath d='m10.5 16 4 4 7-8' stroke='%23e94d65' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ARiA</title>
+<meta name="description" content="ARiA — Assistant de Régulation et d'Information sur les Assurances en RDC">
+<meta name="theme-color" content="#073E42">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 3.5 7.5 9.6v11.9C7.5 32.8 14.6 41.6 24 44.5c9.4-2.9 16.5-11.7 16.5-23V9.6z' fill='%23073E42'/%3E%3Cpath d='M16 35 24 13.5 32 35M19 27h5.6' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29' cy='27' r='2.6' fill='%2335C7AC'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <style>
-:root{/* Couleurs de l'ARCA (arca.cd) : bleu pétrole #1b4962, rose corail #e94d65 */
---arca:#1b4962;--arca-deep:#0f2d3d;--arca-2:#2a6a8c;--accent:#e94d65;--accent-ink:#fff;--hdr:#1b4962;--hdr-ink:#fff;
---bg:#f3f6f8;--card:#fff;--ink:#191919;--muted:#5a6872;--line:#d9e2e8;--brand:#1b4962;--brand-ink:#fff;
---ok:#1d7a3e;--ok-bg:#e6f4ea;--ko:#b5122e;--ko-bg:#fde8ec;--warn:#7a5300;--warn-bg:#fff4cc;
---head:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media (prefers-color-scheme:dark){:root{--hdr:#0f2d3d;--bg:#0a1820;--card:#10232e;--ink:#e7eef2;--muted:#9db0bb;--line:#21404f;
---brand:#6fb3d6;--brand-ink:#06161e;--accent:#ff6f86;--accent-ink:#2a0710;--ok:#7fd69b;--ok-bg:#16301f;--ko:#ff8a99;--ko-bg:#3a1420;--warn:#f5c84c;--warn-bg:#352d08}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-.mark{width:30px;height:30px;flex:none}
-header{padding:12px 16px;color:var(--hdr-ink);display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--hdr);border-bottom:4px solid var(--accent)}
-header h1{font:700 18px/1.1 var(--head);margin:0;display:flex;align-items:center;gap:10px;letter-spacing:.2px}
-header h1 span small{display:block;font:500 11px/1.3 system-ui,sans-serif;color:#b9d3e2;letter-spacing:.4px}
-nav{display:flex;gap:6px;margin-left:auto}nav button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:500}
-nav button:hover{background:rgba(255,255,255,.14)}nav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
-nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.card.side{border-top:3px solid var(--accent)}
-.chips button:hover{border-color:var(--accent);color:var(--accent)}button.primary:hover{filter:brightness(1.1)}
-main{max-width:1200px;margin:0 auto;padding:16px}.tab{display:none}.tab.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
-.card>strong:first-child{font:600 15px/1.3 var(--head);color:var(--brand)}
-#fil{min-height:300px;max-height:60vh;overflow-y:auto}.msg{margin:10px 0;padding:10px 14px;border-radius:10px;max-width:90%;overflow-wrap:anywhere}
-.msg.user{background:var(--brand);color:var(--brand-ink);margin-left:auto;white-space:pre-wrap}.msg.bot{background:var(--bg);border:1px solid var(--line);border-left:3px solid var(--accent)}
-.msg.bot table{border-collapse:collapse}.msg.bot td,.msg.bot th{border:1px solid var(--line);padding:4px 8px}
-.sources{font-size:13px;color:var(--muted);margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
-form.row{display:flex;gap:8px}textarea,input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
-textarea{flex:1;resize:vertical;min-height:46px}button.primary{background:var(--brand);color:var(--brand-ink);border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
-button.primary.accent{background:var(--accent);color:var(--accent-ink)}
-button:disabled{opacity:.5;cursor:wait}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 10px;cursor:pointer;font-size:13px}
-.verdict{font:700 20px/1.2 var(--head);padding:10px 14px;border-radius:10px;display:inline-block}
-.s-conforme{color:var(--ok);background:var(--ok-bg)}.s-non_conforme{color:var(--ko);background:var(--ko-bg)}.s-a_verifier{color:var(--warn);background:var(--warn-bg)}
-table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.ctl th{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
-.badge{font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}.muted{color:var(--muted)}
-.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;cursor:pointer}.drop.hover{border-color:var(--accent)}
-.scroll{overflow-x:auto}
-.layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:14px;align-items:start}
-.layout.collapsed{grid-template-columns:52px minmax(0,1fr)}
-.side{position:sticky;top:12px;margin-bottom:0}.side summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:600;min-height:28px}
-.side summary::-webkit-details-marker{display:none}.side .chev{display:inline-block;transition:transform .2s;font-size:13px;color:var(--muted)}
-.side[open] .chev{transform:rotate(180deg)}.side .grid{grid-template-columns:minmax(0,1fr);margin-top:12px}
-.side .grid select,.side .grid input,.side .grid textarea{width:100%;min-width:0}
-.side summary svg{width:22px;height:22px;color:var(--accent);flex:none}
-.layout.collapsed .side{padding:12px 8px}.layout.collapsed .side summary{justify-content:center}.layout.collapsed .side-title{display:none}
-.side summary:focus-visible{outline:2px solid var(--brand);outline-offset:4px;border-radius:4px}
-@media (max-width:800px){.layout,.layout.collapsed{grid-template-columns:minmax(0,1fr)}.side{position:static}
-.layout.collapsed .side{padding:12px}.layout.collapsed .side summary{justify-content:flex-start}.layout.collapsed .side-title{display:inline}.side .chev{transform:rotate(90deg)}.side[open] .chev{transform:rotate(-90deg)}}
-.attach{min-width:46px;font-size:20px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
-.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs:not(:empty){margin-bottom:8px}.thumb{position:relative}
-.thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
-.thumb button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:0;background:var(--ko);color:#fff;cursor:pointer;font-size:16px;line-height:1}
-.msg.user img{max-width:min(220px,100%);border-radius:6px;display:block;margin-bottom:6px}
-/* ---------- page d'accueil publique (non connecté) ---------- */
-#login{position:fixed;inset:0;z-index:20;overflow-y:auto;color:#eaf2f6;--lp-ink2:#a9c3d1;--lp-line:rgba(140,190,215,.18);
-background:radial-gradient(1000px 600px at 88% -12%,rgba(42,106,140,.55),transparent 62%),radial-gradient(700px 480px at -8% 40%,rgba(233,77,101,.12),transparent 60%),#071a24}
-#login[hidden]{display:none}
-#login::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(140,200,230,.13) 1px,transparent 1.2px);
-background-size:26px 26px;-webkit-mask-image:radial-gradient(ellipse at 65% 25%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 65% 25%,#000 20%,transparent 70%)}
-.lp-wrap{position:relative;max-width:1160px;margin:0 auto;padding:0 20px}
-.lp-stripe{height:4px;background:linear-gradient(90deg,var(--arca) 0 70%,#e94d65 70%)}
-.lp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
-.lp-brand{font:700 19px/1 var(--head);letter-spacing:.4px;display:flex;align-items:center;gap:10px}.lp-brand .mark{width:34px;height:34px}
-.lp-brand small{font:500 11px/1 system-ui;color:var(--lp-ink2);letter-spacing:1.4px;text-transform:uppercase;border:1px solid var(--lp-line);border-radius:999px;padding:5px 8px}
-.lp-btn{font:600 15px/1 system-ui,sans-serif;border-radius:10px;padding:13px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent}
-.lp-btn.primary{background:#e94d65;color:#fff;box-shadow:0 8px 28px rgba(233,77,101,.28)}.lp-btn.primary:hover{filter:brightness(1.07)}
-.lp-btn.ghost{color:#eaf2f6;border-color:rgba(170,210,230,.35);background:rgba(15,45,61,.5)}.lp-btn.ghost:hover{border-color:#9fd3ec}
-.lp-btn:focus-visible,#login input:focus-visible{outline:2px solid #ff8fa1;outline-offset:2px}
-.lp-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:48px;align-items:center;padding:36px 0 64px}
-.lp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.3px;text-transform:uppercase;color:#a9dcf2;margin:0 0 18px;
-border:1px solid rgba(111,179,214,.35);background:rgba(42,106,140,.15);border-radius:999px;padding:7px 12px}
-.lp-eyebrow .dot{width:7px;height:7px;border-radius:50%;background:#e94d65;box-shadow:0 0 10px #e94d65;animation:lpPulse 2s infinite}
-.lp-hero h1{font:700 clamp(32px,5vw,54px)/1.08 var(--head);letter-spacing:-.6px;margin:0 0 18px}
-.lp-grad{background:linear-gradient(92deg,#8fd0ee 0%,#e6f4fb 50%,#ff8fa1 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lp-lead{font-size:17px;line-height:1.6;color:var(--lp-ink2);max-width:560px;margin:0 0 26px}
-.lp-ctas{display:flex;gap:12px;flex-wrap:wrap}
-.lp-stats{display:flex;gap:28px;flex-wrap:wrap;list-style:none;padding:24px 0 0;margin:28px 0 0;border-top:1px solid var(--lp-line)}
-.lp-stats b{display:block;font:700 28px/1 var(--head);color:#fff}.lp-stats span{font-size:13px;color:var(--lp-ink2)}
-.lp-visual{position:relative;padding-top:110px}
-.lp-shield{position:absolute;top:0;right:18px;width:128px;filter:drop-shadow(0 14px 30px rgba(42,106,140,.55));animation:lpFloat 6s ease-in-out infinite}
-.lp-bubble{position:absolute;z-index:2;top:24px;right:160px;max-width:230px;margin:0;font-size:13px;line-height:1.4;background:rgba(15,45,61,.92);border:1px solid rgba(111,179,214,.45);
-border-radius:14px 14px 4px 14px;padding:10px 12px;color:#dcecf4;opacity:0;transform:translateY(6px);transition:.5s .2s}
-.lp-login{position:relative;background:linear-gradient(180deg,rgba(18,52,70,.94),rgba(9,28,38,.96));border:1px solid rgba(111,179,214,.28);border-radius:20px;padding:26px;
--webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:box-shadow .6s,border-color .6s}
-.lp-login.ready{border-color:rgba(233,77,101,.6);box-shadow:0 0 0 1px rgba(233,77,101,.22),0 0 50px rgba(42,106,140,.45),0 25px 60px rgba(0,0,0,.45)}
-#login.ready .lp-bubble{opacity:1;transform:none}
-.lp-login.flash{animation:lpFlash 1.4s ease-out}
-.lp-login h2{font:700 20px/1.2 var(--head);margin:0 0 4px}
-.lp-secure{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#8fe0bd;margin:0 0 16px}
-#login form{display:flex;flex-direction:column;gap:14px}
-#login label{color:var(--lp-ink2);font-size:13px}
-#login input{background:rgba(3,14,20,.75);border:1px solid rgba(111,179,214,.28);color:#fff;border-radius:10px;padding:12px}
-.lp-login .lp-btn.primary{justify-content:center;width:100%;padding:14px}
-#l-err{margin:0;color:#ff9cab;min-height:1em;font-size:14px}
-.lp-section{padding:56px 0;border-top:1px solid var(--lp-line)}
-.lp-section h2{font:700 clamp(24px,3vw,32px)/1.15 var(--head);margin:0 0 8px}.lp-section>.lp-wrap>p{color:var(--lp-ink2);margin:0 0 28px;max-width:640px}
-.lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.lp-feat{background:rgba(15,45,61,.55);border:1px solid var(--lp-line);border-radius:16px;padding:20px;transition:border-color .3s,transform .3s}
-.lp-feat:hover{border-color:rgba(233,77,101,.5);transform:translateY(-2px)}
-.lp-feat svg{width:34px;height:34px;color:#ff8fa1;margin-bottom:12px}.lp-feat h3{font:600 17px/1.3 var(--head);margin:0 0 6px}.lp-feat p{margin:0;color:var(--lp-ink2);font-size:14px;line-height:1.55}
-.lp-steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;counter-reset:s}
-.lp-steps li{counter-increment:s;position:relative;padding:20px 20px 20px 64px;border-radius:16px;background:rgba(15,45,61,.4);border:1px solid var(--lp-line);color:var(--lp-ink2);font-size:14px;line-height:1.55}
-.lp-steps li::before{content:counter(s,decimal-leading-zero);position:absolute;left:18px;top:18px;font:700 22px/1 var(--head);color:#ff8fa1}
-.lp-steps b{display:block;color:#fff;font-size:16px;margin-bottom:4px}
-.lp-band{text-align:center;padding:56px 20px;border-top:1px solid var(--lp-line);background:radial-gradient(600px 220px at 50% 0,rgba(42,106,140,.3),transparent 70%)}
-.lp-band h2{font:700 clamp(24px,3vw,32px)/1.2 var(--head);margin:0 0 8px}.lp-band p{color:var(--lp-ink2);margin:0 0 22px}
-.lp-foot{border-top:1px solid var(--lp-line);padding:22px 0 30px;font-size:12.5px;color:#8fa9b8;line-height:1.6}
-.lp-foot a{color:#a9dcf2}
-@keyframes lpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
-@keyframes lpPulse{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes lpFlash{0%{box-shadow:0 0 0 0 rgba(233,77,101,.8),0 0 50px rgba(42,106,140,.45)}100%{box-shadow:0 0 0 22px rgba(233,77,101,0),0 0 50px rgba(42,106,140,.45)}}
-@keyframes lpScan{0%{transform:translateY(-34px)}100%{transform:translateY(34px)}}
-@keyframes lpDraw{0%,15%{stroke-dashoffset:60}45%,100%{stroke-dashoffset:0}}
-@keyframes lpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.lp-in{animation:lpIn .7s both}.lp-in.d1{animation-delay:.1s}.lp-in.d2{animation-delay:.25s}.lp-in.d3{animation-delay:.4s}.lp-in.d4{animation-delay:.55s}
-.lp-scan{animation:lpScan 2.8s ease-in-out infinite alternate}.lp-check{stroke-dasharray:60;animation:lpDraw 3.2s ease-out infinite alternate}
-@media (prefers-reduced-motion:reduce){#login *{animation:none!important;transition:none!important}}
-@media (max-width:860px){.lp-hero{grid-template-columns:minmax(0,1fr);gap:28px;padding-top:16px}.lp-visual{max-width:460px;width:100%;margin:0 auto}
-.lp-brand small{display:none}.lp-stats{gap:20px}}
-@media (max-width:600px){.lp-wrap{padding:0 16px}.lp-shield{width:100px;right:8px}.lp-bubble{right:118px;top:22px;max-width:180px;font-size:12px}.lp-visual{padding-top:96px}
-#login input{font-size:16px}.lp-btn{padding:12px 16px}}
-.userbox{display:flex;align-items:center;gap:8px;font-size:13px;color:#cfe3ee}.userbox[hidden]{display:none}
-.userbox button{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
-textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;width:100%;flex:none}
-#p-form>label{margin-top:12px}.row-wrap{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
-button.ghost{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
-button.ghost.danger{color:var(--ko)}button.ghost:disabled{cursor:not-allowed}
+/* ARiA — identité : vert pétrole #073E42, sarcelle #0D9488, menthe #35C7AC, or #D4AF37 */
+:root{--primary:#073E42;--secondary:#0D9488;--accent:#35C7AC;--gold:#D4AF37;
+--bg:#F5F8FA;--surface:#FFFFFF;--ink:#172B36;--muted:#64748B;--line:#E2E8EE;--soft:#EAF4F3;--soft-2:#F0F5F7;
+--btn:#073E42;--btn-ink:#FFFFFF;--link:#0D9488;--user:#073E42;--user-ink:#FFFFFF;
+--ok:#0F7A4A;--ok-bg:#E3F5EC;--ko:#B42335;--ko-bg:#FCE9EC;--warn:#8A5A00;--warn-bg:#FFF4D6;
+--shadow:0 1px 2px rgba(7,62,66,.05),0 6px 20px rgba(7,62,66,.06);--r:16px;--r-sm:12px;
+--head:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--text:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+--primary:#8BE3D2;--secondary:#2DD4BF;--accent:#35C7AC;--bg:#0A1719;--surface:#102326;--ink:#E4EEEF;--muted:#93A8AE;--line:#1E373B;--soft:#143033;--soft-2:#0E1F22;
+--btn:#2DD4BF;--btn-ink:#04201F;--link:#5EEAD4;--user:#0D9488;--user-ink:#FFFFFF;
+--ok:#6EE7A8;--ok-bg:#12301F;--ko:#FF8D9C;--ko-bg:#3A1520;--warn:#F5CB5C;--warn-bg:#33290A;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}}
+:root[data-theme="dark"]{--primary:#8BE3D2;--secondary:#2DD4BF;--accent:#35C7AC;--bg:#0A1719;--surface:#102326;--ink:#E4EEEF;--muted:#93A8AE;--line:#1E373B;--soft:#143033;--soft-2:#0E1F22;
+--btn:#2DD4BF;--btn-ink:#04201F;--link:#5EEAD4;--user:#0D9488;--user-ink:#FFFFFF;
+--ok:#6EE7A8;--ok-bg:#12301F;--ko:#FF8D9C;--ko-bg:#3A1520;--warn:#F5CB5C;--warn-bg:#33290A;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.6 var(--text);background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--head);letter-spacing:-.01em}
+a{color:var(--link)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.logo{width:34px;height:34px;flex:none}
+.wm{font:800 20px/1 var(--head);letter-spacing:.2px;color:var(--primary)}.wm i{font-style:normal;color:var(--secondary)}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+:focus-visible{outline:2px solid var(--secondary);outline-offset:2px}
+
+/* ---------- boutons et champs (communs, y compris administration) ---------- */
+button{font:inherit;color:inherit}
+textarea,input,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px}
+textarea:focus,input:focus,select:focus{outline:none;border-color:var(--secondary);box-shadow:0 0 0 3px rgba(13,148,136,.15)}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);font-weight:500}
+button.primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--btn);color:var(--btn-ink);border:0;border-radius:var(--r-sm);padding:10px 18px;cursor:pointer;font-weight:600}
+button.primary:hover{filter:brightness(1.12)}button.primary.accent{background:var(--secondary);color:#fff}
+button.ghost{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer;font-size:13px}
+button.ghost:hover{border-color:var(--secondary)}button.ghost.danger{color:var(--ko)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card>strong:first-child{font:700 16px/1.3 var(--head);color:var(--primary)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.row-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px}
-@media (max-width:600px){nav{margin-left:0;width:100%;flex-wrap:wrap}nav button{flex:1 1 40%}.msg{max-width:100%}
+textarea.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;width:100%}
+#p-form>label{margin-top:14px}
+.badge{display:inline-block;font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;white-space:nowrap;background:var(--soft);color:var(--primary)}
+.verdict{font:800 19px/1.2 var(--head);padding:10px 16px;border-radius:var(--r-sm);display:inline-block}
+.s-conforme{color:var(--ok);background:var(--ok-bg)}.s-non_conforme{color:var(--ko);background:var(--ko-bg)}.s-a_verifier{color:var(--warn);background:var(--warn-bg)}
+table.ctl{width:100%;border-collapse:collapse;font-size:14px}table.ctl td,table.ctl th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+table.ctl th{font-weight:600;color:var(--muted);font-size:12.5px}
+.drop{border:2px dashed var(--line);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;color:var(--muted);background:var(--soft-2)}.drop.hover,.drop:hover{border-color:var(--secondary)}
+.scroll{overflow-x:auto}
+
+/* ---------- structure : barre latérale + contenu ---------- */
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);height:100dvh}
+.side{background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;padding:14px 12px}
+.side-brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px}
+.side-brand small{display:block;font:500 11px/1.2 var(--text);color:var(--muted);margin-top:3px}
+.new-chat{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:10px 12px;cursor:pointer;font-weight:600;color:var(--primary)}
+.new-chat:hover{background:var(--soft)}
+.side nav{display:flex;flex-direction:column;gap:2px;margin:14px 0 8px}
+.nav-item{display:flex;align-items:center;gap:10px;border:0;background:none;padding:9px 10px;border-radius:10px;cursor:pointer;text-align:left;color:var(--ink);font-size:14px}
+.nav-item:hover{background:var(--soft-2)}.nav-item.on{background:var(--soft);color:var(--primary);font-weight:600}
+.nav-item .ic{color:var(--muted)}.nav-item.on .ic{color:var(--secondary)}
+.side h4{font:600 11.5px/1 var(--text);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 10px 8px}
+.recent{flex:1;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:1px}
+.recent button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent button:hover{background:var(--soft-2)}.recent button.on{background:var(--soft)}
+.recent .empty{font-size:13px;color:var(--muted);padding:4px 10px}
+.side-foot{border-top:1px solid var(--line);padding-top:10px;margin-top:8px;display:flex;align-items:center;gap:8px;font-size:13px}
+.side-foot .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:0;background:none;border-radius:10px;cursor:pointer;color:var(--muted)}
+.icon-btn:hover{background:var(--soft-2);color:var(--ink)}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{display:none;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--surface)}
+.view{display:none;flex:1;min-height:0;overflow-y:auto}.view.on{display:flex;flex-direction:column}
+.page{width:100%;max-width:960px;margin:0 auto;padding:28px 24px 40px}
+.page-head{margin-bottom:20px}.page-head h2{font-size:26px;margin:0 0 4px;color:var(--primary)}.page-head p{margin:0;color:var(--muted)}
+.scrim{display:none}
+
+/* ---------- conversation ---------- */
+#assistant{overflow:hidden}
+.chat-scroll{flex:1;overflow-y:auto;min-height:0}
+.chat{max-width:820px;margin:0 auto;padding:28px 20px 12px}
+.welcome{text-align:center;padding:5vh 0 8px}
+.welcome .logo{width:60px;height:60px;margin-bottom:14px}
+.welcome h1{font-size:clamp(26px,4vw,34px);margin:0 0 8px;color:var(--primary)}
+.welcome .lead{margin:0 auto;color:var(--muted);max-width:520px;font-size:16px}
+.welcome h2{font-size:17px;margin:34px 0 14px;color:var(--ink)}
+.intents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:left}
+.intent{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px;cursor:pointer;transition:border-color .15s,box-shadow .15s;font-weight:500;font-size:14px;line-height:1.35}
+.intent:hover{border-color:var(--accent);box-shadow:var(--shadow)}
+.intent .ic{width:22px;height:22px;color:var(--secondary)}
+.situation{margin-top:18px;text-align:left;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.situation summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:13px 16px;font-weight:600;color:var(--primary)}
+.situation summary::-webkit-details-marker{display:none}.situation summary .chev{margin-left:auto;transition:transform .2s;color:var(--muted)}
+.situation[open] summary .chev{transform:rotate(180deg)}.situation .inner{padding:0 16px 16px}
+.situation .grid textarea{resize:vertical}
+.row{display:flex;gap:12px;margin:20px 0}
+.row.user{justify-content:flex-end}
+.row.user .body{background:var(--user);color:var(--user-ink);padding:10px 16px;border-radius:18px 18px 4px 18px;max-width:min(560px,85%);white-space:pre-wrap;overflow-wrap:anywhere}
+.row.user img{max-width:min(220px,100%);border-radius:10px;display:block;margin-bottom:8px}
+.row.user .ph{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;opacity:.85;margin-right:6px}
+.avatar{width:32px;height:32px;flex:none;border-radius:10px;background:var(--soft);display:grid;place-items:center;margin-top:2px}
+.avatar .logo{width:24px;height:24px}
+.row.bot .cell{flex:1;min-width:0}
+.row.bot .body{overflow-wrap:anywhere}
+.row.bot .body>:first-child{margin-top:0}.row.bot .body>:last-child{margin-bottom:0}
+.body h1,.body h2,.body h3{font-size:16.5px;margin:18px 0 6px;color:var(--primary)}
+.body p,.body ul,.body ol{margin:0 0 10px}.body li{margin:3px 0}
+.body code{background:var(--soft-2);padding:1px 5px;border-radius:6px;font-size:.92em}
+.body blockquote{margin:0 0 10px;padding:4px 14px;border-left:3px solid var(--accent);color:var(--muted)}
+.tbl{overflow-x:auto;margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r-sm)}
+.tbl table{border-collapse:collapse;width:100%;font-size:14px}.tbl th,.tbl td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tbl th{background:var(--soft-2);font-weight:600}.tbl tr:last-child td{border-bottom:0}
+sup.fn{font-size:11px;font-weight:600;color:var(--secondary);margin-left:1px;cursor:help}
+.typing{display:inline-flex;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.dots{display:inline-flex;gap:4px}.dots span{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite both}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.dots span{animation:none;opacity:.7}}
+.refs{margin-top:12px;font-size:13px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--soft-2)}
+.refs summary{cursor:pointer;padding:8px 12px;color:var(--muted);display:flex;align-items:center;gap:8px;list-style:none}
+.refs summary::-webkit-details-marker{display:none}
+.refs ol{margin:0;padding:0 14px 10px 34px;color:var(--muted)}.refs li{margin:3px 0}
+.actions{display:flex;gap:2px;margin-top:8px}
+.actions .icon-btn{width:32px;height:32px}.actions .icon-btn.on{color:var(--secondary);background:var(--soft)}
+.sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.sugg button,.chip{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:13.5px;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.sugg button:hover,.chip:hover{border-color:var(--secondary);color:var(--secondary)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:var(--surface)}
+.err{color:var(--ko);background:var(--ko-bg);padding:8px 12px;border-radius:10px;display:inline-block}
+
+/* zone de saisie */
+.composer-wrap{padding:8px 20px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.composer{max-width:820px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 14px;box-shadow:var(--shadow)}
+.composer:focus-within{border-color:var(--secondary)}
+.composer form{display:flex;align-items:flex-end;gap:4px}
+.composer textarea{flex:1;border:0;box-shadow:none;background:none;resize:none;padding:9px 4px;max-height:200px;line-height:1.5}
+.composer textarea:focus{box-shadow:none}
+#q::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.send{width:38px;height:38px;border-radius:12px;border:0;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;cursor:pointer}
+.send:disabled{opacity:.4}
+#mic.on{color:var(--ko);background:var(--ko-bg)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs:not(:empty){padding:4px 0 8px}.thumb{position:relative}
+.thumb img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block}
+.thumb button{position:absolute;top:-7px;right:-7px;width:22px;height:22px;border-radius:50%;border:0;background:var(--ink);color:var(--surface);cursor:pointer;font-size:14px;line-height:1}
+.disclaimer{max-width:820px;margin:8px auto 0;text-align:center;font-size:12px;color:var(--muted)}
+
+/* FAQ, annuaire, historique */
+.search{position:relative;margin-bottom:14px}.search .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{width:100%;padding:12px 14px 12px 42px;border-radius:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.section-title{font:700 14px/1 var(--head);color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:22px 0 10px}
+.pop{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.pop button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:12px 14px;cursor:pointer;font-weight:500;display:flex;gap:10px;align-items:flex-start}
+.pop button:hover{border-color:var(--accent)}.pop .ic{color:var(--gold);margin-top:2px}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);margin-bottom:8px}
+.faq-item summary{cursor:pointer;padding:13px 16px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:center}
+.faq-item summary::-webkit-details-marker{display:none}.faq-item summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.faq-item[open] summary .chev{transform:rotate(180deg)}
+.faq-item .ans{padding:0 16px 14px}.faq-item .cat{font-size:12px;color:var(--muted);font-weight:500}
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r);background:var(--surface)}
+.empty-state .ic{width:30px;height:30px;color:var(--secondary);margin-bottom:8px}
+.dir{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.op{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:14px;display:flex;flex-direction:column;gap:6px}
+.op b{font-weight:600;line-height:1.35}.op .meta{font-size:13px;color:var(--muted)}
+.op button{align-self:flex-start;margin-top:4px}
+.hist-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;margin-bottom:8px}
+.hist-item .t{flex:1;min-width:0;border:0;background:none;text-align:left;cursor:pointer;padding:0}
+.hist-item .t b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hist-item .t span{font-size:12.5px;color:var(--muted)}
+.about-hero{display:flex;gap:18px;align-items:center;margin-bottom:22px}.about-hero .logo{width:64px;height:64px}
+.about-hero h2{margin:0;font-size:30px;color:var(--primary)}.about-hero p{margin:4px 0 0;color:var(--muted)}
+.slogan{font:700 15px/1.4 var(--head);color:var(--secondary)}
+.contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.contact a,.contact div{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);background:var(--soft-2);border-radius:var(--r-sm);padding:12px}
+.contact .ic{color:var(--secondary)}
+
+/* ---------- accueil public et connexion ---------- */
+#login{position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg)}
+.lp-wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+.lp-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0}
+.lp-brand{display:flex;align-items:center;gap:10px}
+.lp-btn{font:600 15px/1 var(--text);border-radius:var(--r-sm);padding:13px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid transparent}
+.lp-btn.primary{background:var(--btn);color:var(--btn-ink)}.lp-btn.primary:hover{filter:brightness(1.12)}
+.lp-btn.ghost{color:var(--primary);border-color:var(--line);background:var(--surface)}.lp-btn.ghost:hover{border-color:var(--secondary)}
+.lp-hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center;padding:40px 0 64px}
+.lp-eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--secondary);background:var(--soft);border-radius:999px;padding:6px 12px;margin:0 0 20px}
+.lp-hero h1{font-size:clamp(34px,5vw,52px);line-height:1.08;margin:0 0 14px;color:var(--primary);font-weight:800}
+.lp-slogan{font:700 clamp(17px,2vw,20px)/1.4 var(--head);color:var(--secondary);margin:0 0 16px}
+.lp-lead{font-size:17px;color:var(--muted);max-width:540px;margin:0 0 28px}
+.lp-ctas{display:flex;gap:12px;flex-wrap:wrap}
+.lp-stats{display:flex;gap:32px;flex-wrap:wrap;list-style:none;padding:24px 0 0;margin:32px 0 0;border-top:1px solid var(--line)}
+.lp-stats b{display:block;font:800 26px/1 var(--head);color:var(--primary)}.lp-stats span{font-size:13px;color:var(--muted)}
+.lp-login{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow);transition:box-shadow .4s,border-color .4s}
+.lp-login.ready{border-color:var(--accent)}
+.lp-login.flash{box-shadow:0 0 0 4px rgba(53,199,172,.25),var(--shadow)}
+.lp-login .logo{width:44px;height:44px;margin-bottom:12px}
+.lp-login h2{font-size:21px;margin:0 0 4px;color:var(--primary)}
+.lp-secure{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 18px}
+#login form{display:flex;flex-direction:column;gap:14px}
+.lp-login .lp-btn.primary{justify-content:center;width:100%;padding:14px}
+#l-err{margin:0;color:var(--ko);min-height:1em;font-size:14px}
+.lp-section{padding:56px 0;border-top:1px solid var(--line)}
+.lp-section h2{font-size:clamp(24px,3vw,30px);margin:0 0 8px;color:var(--primary)}.lp-section .sub{color:var(--muted);margin:0 0 28px;max-width:640px}
+.lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.lp-feat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.lp-feat .ic{width:26px;height:26px;color:var(--secondary);margin-bottom:12px}.lp-feat h3{font-size:16.5px;margin:0 0 6px}.lp-feat p{margin:0;color:var(--muted);font-size:14px}
+.lp-foot{border-top:1px solid var(--line);padding:24px 0 32px;font-size:13px;color:var(--muted)}
+
+/* ---------- téléphone ---------- */
+@media (max-width:900px){.intents{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-top:12px}}
+@media (max-width:820px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:var(--shadow)}
+body.nav-open .side{transform:none}
+body.nav-open .scrim{display:block;position:fixed;inset:0;z-index:15;background:rgba(7,30,33,.4)}
+.topbar{display:flex}
+.page{padding:20px 16px 32px}.chat{padding:16px 16px 8px}.composer-wrap{padding-left:12px;padding-right:12px}
+.welcome{padding-top:2vh}
+}
+@media (max-width:600px){
 textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
+.lp-wrap{padding:0 16px}.lp-stats{gap:20px}
+.intent{padding:12px;font-size:13.5px}
+#assistant.started .disclaimer{display:none}
+.row.user .body{max-width:92%}.avatar{width:28px;height:28px}.avatar .logo{width:20px;height:20px}.row{gap:8px}
 #u-list tr:first-child{display:none}#u-list tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:10px 0;border-bottom:1px solid var(--line)}
 #u-list td{border:0;padding:0}#u-list td:first-child,#u-list td:last-child{grid-column:1/-1}#u-list td:nth-child(4)::before{content:"Connexion : "}
 #u-list td:last-child{display:flex;flex-wrap:wrap;gap:6px}
 #t-list tr:first-child{display:none}#t-list tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
-#t-list td{border:0;padding:0}#t-list td:first-child,#t-list td:last-child{grid-column:1/-1}#t-list td:last-child{display:flex;gap:6px} main{padding:10px}.card{padding:12px}#fil{max-height:55vh}}
+#t-list td{border:0;padding:0}#t-list td:first-child,#t-list td:last-child{grid-column:1/-1}#t-list td:last-child{display:flex;gap:6px}
+.card{padding:14px}
+}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="0 0 32 32"><path d="M16 2 4 6.5v8.2C4 22.4 9.1 28.4 16 30c6.9-1.6 12-7.6 12-15.3V6.5z" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/><path d="m10.5 16 4 4 7-8" stroke="#e94d65" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<!-- Logo ARiA : bouclier (protection), lettre A, nœud menthe (intelligence artificielle) et étincelle or -->
+<symbol id="logo" viewBox="0 0 48 48"><path d="M24 3.5 7.5 9.6v11.9C7.5 32.8 14.6 41.6 24 44.5c9.4-2.9 16.5-11.7 16.5-23V9.6z" fill="#073E42"/><path d="M24 3.5 40.5 9.6v11.9c0 11.3-7.1 20.1-16.5 23" fill="none" stroke="#0D9488" stroke-width="1.4" stroke-opacity=".7"/><path d="M16 35 24 13.5 32 35M19 27h5.6" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="27" r="2.6" fill="#35C7AC" stroke="#073E42" stroke-width="1"/><path d="M36 8.6l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" fill="#D4AF37"/></symbol>
+<!-- Icônes Lucide (lucide-static 0.468.0, licence ISC) -->
+<symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol><symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol><symbol id="i-badge-check" viewBox="0 0 24 24"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol><symbol id="i-building-2" viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></symbol><symbol id="i-car" viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol><symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></symbol><symbol id="i-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol><symbol id="i-file-warning" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol><symbol id="i-heart-handshake" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="m18 15-2-2"/><path d="m15 18-2-2"/></symbol><symbol id="i-heart-pulse" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="i-log-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></symbol><symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></symbol><symbol id="i-message-square-warning" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M12 7v2"/><path d="M12 13h.01"/></symbol><symbol id="i-mic-off" viewBox="0 0 24 24"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></symbol><symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M13.234 20.252 21 12.3"/><path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-scan-line" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></symbol><symbol id="i-square-pen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/></symbol><symbol id="i-thumbs-down" viewBox="0 0 24 24"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></symbol><symbol id="i-thumbs-up" viewBox="0 0 24 24"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></symbol><symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></symbol><symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+</svg>
+
+<!-- ================= accueil public et connexion ================= -->
 <div id="login" hidden>
- <div class="lp-stripe"></div>
  <div class="lp-wrap">
   <div class="lp-top">
-    <div class="lp-brand"><svg class="mark" aria-hidden="true"><use href="#mark"/></svg>Assistant ARCA <small>Régulation des assurances</small></div>
-    <button type="button" class="lp-btn ghost" data-goto-login>Se connecter</button>
+    <div class="lp-brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><span class="wm">AR<i>i</i>A</span></div>
+    <button type="button" class="lp-btn ghost" data-goto-login data-i18n="login.button">Se connecter</button>
   </div>
   <section class="lp-hero" aria-labelledby="lp-title">
     <div>
-      <p class="lp-eyebrow lp-in"><span class="dot" aria-hidden="true"></span>Assurances · République Démocratique du Congo</p>
-      <h1 id="lp-title" class="lp-in d1">Vos questions d'assurance,<br><span class="lp-grad">éclairées par les textes officiels.</span></h1>
-      <p class="lp-lead lp-in d2">Assurances obligatoires, droits des assurés, agrément des assureurs et des courtiers : posez votre question en français ou envoyez la photo d'un certificat d'assurance. L'assistant répond à partir du Code des assurances et des textes de l'ARCA, et cite ses sources.</p>
-      <div class="lp-ctas lp-in d3"><button type="button" class="lp-btn primary" data-goto-login>Accéder à l'assistant →</button><a class="lp-btn ghost" href="#lp-features">Découvrir le service</a></div>
-      <ul class="lp-stats lp-in d4">
+      <p class="lp-eyebrow"><svg class="ic"><use href="#i-shield-check"/></svg><span data-i18n="brand.meaning">Assistant de Régulation et d'Information sur les Assurances</span></p>
+      <h1 id="lp-title" data-i18n="welcome.hello">Bonjour, je suis ARiA.</h1>
+      <p class="lp-slogan" data-i18n="brand.slogan">Comprendre. S'assurer. Se protéger.</p>
+      <p class="lp-lead">Toutes vos questions sur les assurances en République démocratique du Congo, au même endroit : assurances obligatoires, droits des assurés, sinistres, réclamations et opérateurs agréés. ARiA répond à partir du Code des assurances et des textes officiels, et cite ses sources.</p>
+      <div class="lp-ctas"><button type="button" class="lp-btn primary" data-goto-login>Commencer <svg class="ic"><use href="#i-arrow-right"/></svg></button><a class="lp-btn ghost" href="#lp-features">Découvrir ARiA</a></div>
+      <ul class="lp-stats">
         <li><b id="lp-docs">—</b><span>textes officiels indexés</span></li>
         <li><b id="lp-pages">—</b><span>pages consultables</span></li>
         <li><b>24/7</b><span>sur ordinateur et téléphone</span></li>
       </ul>
     </div>
-    <div class="lp-visual">
-      <p class="lp-bubble" aria-hidden="true">Bonjour ! Connectez-vous pour commencer.</p>
-      <svg class="lp-shield" viewBox="0 0 120 140" role="img" aria-label="Bouclier de protection des assurés">
-        <defs>
-          <linearGradient id="lpSh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6a8c"/><stop offset="1" stop-color="#0f2d3d"/></linearGradient>
-          <clipPath id="lpClip"><path d="M60 8 14 25v31c0 30 19.5 53 46 60 26.5-7 46-30 46-60V25z"/></clipPath>
-        </defs>
-        <path d="M60 8 14 25v31c0 30 19.5 53 46 60 26.5-7 46-30 46-60V25z" fill="url(#lpSh)" stroke="#8fd0ee" stroke-opacity=".7" stroke-width="2"/>
-        <g clip-path="url(#lpClip)"><rect class="lp-scan" x="10" y="58" width="100" height="6" fill="#8fd0ee" opacity=".22"/></g>
-        <path d="M60 18 24 31v25c0 24 15.5 42.5 36 48.5" fill="none" stroke="#8fd0ee" stroke-opacity=".25" stroke-width="1.5"/>
-        <path class="lp-check" d="m40 62 14 14 27-30" fill="none" stroke="#e94d65" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-        <text x="60" y="104" text-anchor="middle" font-family="Montserrat,system-ui,sans-serif" font-weight="700" font-size="13" letter-spacing="2" fill="#e6f4fb">ARCA</text>
-      </svg>
-      <div class="lp-login" id="lp-login">
-        <h2>Espace de connexion</h2>
-        <p class="lp-secure"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Accès sécurisé, réservé aux comptes autorisés</p>
-        <form id="l-form">
-          <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
-          <label>Mot de passe<input id="l-pw" type="password" autocomplete="current-password" required></label>
-          <button class="lp-btn primary" id="l-go">Se connecter</button>
-          <p id="l-err" role="alert"></p>
-        </form>
-        <p style="font-size:12.5px;color:#8fa9b8;margin:6px 0 0">Pas de compte ou mot de passe oublié ? Contactez votre administrateur.</p>
-      </div>
+    <div class="lp-login" id="lp-login">
+      <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
+      <h2>Connexion</h2>
+      <p class="lp-secure"><svg class="ic"><use href="#i-shield-check"/></svg>Accès sécurisé, réservé aux comptes autorisés</p>
+      <form id="l-form">
+        <label>E-mail<input id="l-email" type="email" autocomplete="username" required></label>
+        <label>Mot de passe<input id="l-pw" type="password" autocomplete="current-password" required></label>
+        <button class="lp-btn primary" id="l-go">Se connecter</button>
+        <p id="l-err" role="alert"></p>
+      </form>
+      <p class="muted" style="font-size:13px;margin:6px 0 0">Pas de compte ou mot de passe oublié ? Contactez votre administrateur.</p>
     </div>
   </section>
  </div>
-
  <section class="lp-section" id="lp-features"><div class="lp-wrap">
-  <h2>Ce que fait l'assistant</h2>
-  <p>Un assistant spécialisé dans la réglementation des assurances en RDC, pour les assurés, les entreprises, les assureurs et les intermédiaires.</p>
+  <h2>Ce que fait ARiA</h2>
+  <p class="sub">Un assistant neutre et accessible, pour les citoyens, les entreprises et les professionnels des assurances en RDC.</p>
   <div class="lp-grid">
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h14l-1.5-5.5a2 2 0 0 0-1.9-1.5H8.4a2 2 0 0 0-1.9 1.5z"/><circle cx="8" cy="17.5" r="1.8"/><circle cx="16" cy="17.5" r="1.8"/><path d="M12 3v4M9.5 5.5 12 3l2.5 2.5"/></svg><h3>Assurances obligatoires</h3><p>Responsabilité civile automobile, marchandises à l'importation, incendie, construction, transporteurs : qui doit s'assurer, pour quelle garantie minimale.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg><h3>Opérateurs agréés</h3><p>Vérifiez qu'un assureur, un courtier, un agent général ou une banque est bien agréé par l'ARCA, avec son numéro d'agrément.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h5"/><rect x="13" y="14" width="4" height="4" rx=".5"/></svg><h3>Vérifier une attestation</h3><p>Scannez le QR code ou photographiez un certificat d'assurance : mentions obligatoires, période de validité et agrément de l'assureur sont contrôlés.</p></div>
-    <div class="lp-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 7h14"/><path d="m5 7-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/></svg><h3>Droits et réclamations</h3><p>Sinistre, indemnisation, litige avec un assureur : l'assistant explique vos droits, les délais et comment saisir l'ARCA.</p></div>
+    <div class="lp-feat"><svg class="ic"><use href="#i-car"/></svg><h3>Assurances obligatoires</h3><p>Responsabilité civile automobile, marchandises importées, incendie, construction : qui doit s'assurer, et pour quelle garantie.</p></div>
+    <div class="lp-feat"><svg class="ic"><use href="#i-badge-check"/></svg><h3>Opérateurs agréés</h3><p>Vérifiez qu'un assureur, un courtier ou un agent général est agréé, avec son numéro d'agrément.</p></div>
+    <div class="lp-feat"><svg class="ic"><use href="#i-scan-line"/></svg><h3>Vérifier une assurance</h3><p>Scannez le QR code d'un certificat ou photographiez-le : mentions, validité et agrément sont contrôlés.</p></div>
+    <div class="lp-feat"><svg class="ic"><use href="#i-message-square-warning"/></svg><h3>Sinistres et réclamations</h3><p>Démarches, délais, documents à fournir et recours auprès de l'autorité de régulation.</p></div>
   </div>
  </div></section>
-
- <section class="lp-section"><div class="lp-wrap">
-  <h2>Comment ça marche</h2>
-  <p>Trois étapes, en français, sans jargon inutile.</p>
-  <ol class="lp-steps">
-    <li><b>Posez votre question</b>Écrivez-la, ou joignez la photo d'un certificat, d'une police ou d'un courrier d'assureur.</li>
-    <li><b>L'IA consulte les textes</b>Code des assurances, décrets, arrêtés, règlements et circulaires de l'ARCA, et le site arca.cd.</li>
-    <li><b>Réponse claire et sourcée</b>Réponse directe, détails, références et prochaines étapes à suivre.</li>
-  </ol>
- </div></section>
-
- <section class="lp-band">
-  <h2>Prêt à commencer ?</h2>
-  <p>L'accès est réservé aux comptes créés par un administrateur.</p>
-  <button type="button" class="lp-btn primary" data-goto-login>Se connecter à l'assistant →</button>
- </section>
-
  <footer class="lp-foot"><div class="lp-wrap">
-  <b style="color:#cfe3ee">Assistant ARCA</b> — assistant d'information sur la réglementation des assurances en République Démocratique du Congo,
-  fondé sur les textes publiés par l'Autorité de Régulation et de Contrôle des Assurances (<a href="https://arca.cd/" target="_blank" rel="noopener">arca.cd</a>).
-  Les réponses sont fournies à titre indicatif et ne remplacent pas une décision de l'ARCA ni le conseil d'un professionnel agréé.
+  <b style="color:var(--primary)">ARiA</b> — Assistant de Régulation et d'Information sur les Assurances. Réponses fondées sur les textes publiés par l'Autorité de Régulation et de Contrôle des Assurances (<a href="https://arca.cd/" target="_blank" rel="noopener">arca.cd</a>),
+  fournies à titre indicatif : elles ne remplacent pas une décision de l'autorité ni le conseil d'un professionnel agréé.
  </div></footer>
 </div>
-<header>
-  <h1><svg class="mark" aria-hidden="true"><use href="#mark"/></svg><span>Assistant ARCA<small>Régulation et contrôle des assurances · RDC</small></span></h1>
-  <nav><button class="on" data-tab="assistant">Assistant</button><button data-tab="attestation">Vérifier une attestation</button><button data-tab="base">Base de connaissances</button><button data-tab="admin" hidden>Administration</button></nav>
-  <div class="userbox" id="userbox" hidden><span id="u-email"></span><button id="logout">Déconnexion</button></div>
-</header>
-<main>
-<section id="assistant" class="tab on">
- <div class="layout" id="layout">
-  <details class="card side" id="side">
-    <summary title="Afficher / masquer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="M12 8v5M12 16h.01"/></svg><span class="side-title">Analyser ma situation</span><span class="chev" aria-hidden="true" style="margin-left:auto">▶</span></summary>
-    <div class="grid">
-      <label>Je suis<select id="r-profil"><option>Particulier / assuré</option><option>Entreprise</option><option>Société d'assurance ou de réassurance</option><option>Intermédiaire (courtier, agent général, banque)</option></select></label>
-      <label>Mon besoin<select id="r-besoin"><option>Connaître mes assurances obligatoires</option><option>Comprendre ou souscrire un contrat</option><option>Sinistre et indemnisation</option><option>Réclamation contre un assureur</option><option>Vérifier un assureur ou un intermédiaire</option><option>Agrément et conformité réglementaire</option></select></label>
-      <label>Activité ou bien à assurer<input id="r-objet" placeholder="ex. taxi, entrepôt, import de marchandises"></label>
-      <label>Province<input id="r-prov" placeholder="ex. Kinshasa"></label>
-      <label>Précisions<textarea id="r-detail" rows="3" placeholder="ex. assureur concerné, dates, montant"></textarea></label>
-    </div>
-    <button class="primary accent" id="r-go" style="margin-top:12px;width:100%">Analyser ma situation</button>
-  </details>
-  <div class="card" style="margin-bottom:0">
-    <div class="chips">
-      <button>Quelles sont les assurances obligatoires en RDC ?</button>
-      <button>Comment vérifier qu'un assureur est agréé par l'ARCA ?</button>
-      <button>Quelles mentions doit porter un certificat d'assurance automobile ?</button>
-      <button>Que faire si mon assureur refuse de m'indemniser ?</button>
-    </div>
-    <div id="fil"></div>
-    <div class="thumbs" id="thumbs"></div>
-    <form class="row" id="chat-form"><button type="button" class="attach" id="attach" aria-label="Joindre une photo" title="Joindre une photo (appareil photo ou galerie)">📷</button><input type="file" id="photo" accept="image/*" multiple hidden><textarea id="q" placeholder="Posez votre question sur les assurances ou joignez une photo…"></textarea><button class="primary" id="send">Envoyer</button></form>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Les réponses s'appuient sur les PDF de la base de connaissances et le site arca.cd. Elles sont indicatives et ne remplacent pas une décision de l'ARCA ni le conseil d'un professionnel agréé.</p>
-  </div>
- </div>
-</section>
 
-<section id="attestation" class="tab">
+<!-- ================= application ================= -->
+<div class="app" id="app">
+ <aside class="side" id="sidebar" aria-label="Navigation">
+  <div class="side-brand"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><div><span class="wm">AR<i>i</i>A</span><small data-i18n="brand.slogan">Comprendre. S'assurer. Se protéger.</small></div></div>
+  <button type="button" class="new-chat" id="new-chat"><svg class="ic"><use href="#i-square-pen"/></svg><span data-i18n="nav.new">Nouvelle conversation</span></button>
+  <nav>
+    <button type="button" class="nav-item on" data-view="assistant"><svg class="ic"><use href="#i-message-circle"/></svg><span data-i18n="nav.chat">Assistant</span></button>
+    <button type="button" class="nav-item" data-view="historique"><svg class="ic"><use href="#i-history"/></svg><span data-i18n="nav.history">Historique</span></button>
+    <button type="button" class="nav-item" data-view="faq"><svg class="ic"><use href="#i-circle-help"/></svg><span data-i18n="nav.faq">Questions fréquentes</span></button>
+    <button type="button" class="nav-item" data-view="annuaire"><svg class="ic"><use href="#i-building-2"/></svg><span data-i18n="nav.directory">Annuaire des assureurs</span></button>
+    <button type="button" class="nav-item" data-view="attestation"><svg class="ic"><use href="#i-scan-line"/></svg><span data-i18n="nav.verify">Vérifier une assurance</span></button>
+    <button type="button" class="nav-item" data-view="apropos"><svg class="ic"><use href="#i-info"/></svg><span data-i18n="nav.about">À propos d'ARiA</span></button>
+    <button type="button" class="nav-item" data-view="base" data-admin hidden><svg class="ic"><use href="#i-database"/></svg>Base de connaissances</button>
+    <button type="button" class="nav-item" data-view="admin" data-admin hidden><svg class="ic"><use href="#i-settings"/></svg>Administration</button>
+  </nav>
+  <h4 data-i18n="nav.recent">Récentes</h4>
+  <div class="recent" id="recent"></div>
+  <div class="side-foot" id="userbox" hidden><svg class="ic muted"><use href="#i-user-round"/></svg><span class="who" id="u-email"></span>
+    <button type="button" class="icon-btn" id="logout" title="Déconnexion" aria-label="Déconnexion"><svg class="ic"><use href="#i-log-out"/></svg></button></div>
+ </aside>
+ <div class="scrim" id="scrim"></div>
+
+ <div class="main">
+  <div class="topbar">
+    <button type="button" class="icon-btn" id="menu" aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+    <svg class="logo" style="width:26px;height:26px" aria-hidden="true"><use href="#logo"/></svg><span class="wm" style="font-size:18px">AR<i>i</i>A</span>
+    <button type="button" class="icon-btn" id="new-chat-m" style="margin-left:auto" aria-label="Nouvelle conversation"><svg class="ic"><use href="#i-square-pen"/></svg></button>
+  </div>
+
+  <!-- conversation -->
+  <section id="assistant" class="view on">
+   <div class="chat-scroll" id="chat-scroll">
+    <div class="chat">
+     <div class="welcome" id="welcome">
+      <svg class="logo" aria-hidden="true"><use href="#logo"/></svg>
+      <h1 data-i18n="welcome.hello">Bonjour, je suis ARiA.</h1>
+      <p class="lead" data-i18n="welcome.lead">Toutes vos questions sur les assurances en RDC, au même endroit.</p>
+      <h2 data-i18n="welcome.help">Comment puis-je vous aider ?</h2>
+      <div class="intents" id="intents"></div>
+      <details class="situation" id="side">
+        <summary><svg class="ic"><use href="#i-sparkles"/></svg><span data-i18n="situation.title">Analyser ma situation</span><svg class="ic chev"><use href="#i-chevron-down"/></svg></summary>
+        <div class="inner">
+          <div class="grid">
+            <label>Je suis<select id="r-profil"><option>Particulier / assuré</option><option>Entreprise</option><option>Société d'assurance ou de réassurance</option><option>Intermédiaire (courtier, agent général, banque)</option></select></label>
+            <label>Mon besoin<select id="r-besoin"><option>Connaître mes assurances obligatoires</option><option>Comprendre ou souscrire un contrat</option><option>Sinistre et indemnisation</option><option>Réclamation contre un assureur</option><option>Vérifier un assureur ou un intermédiaire</option><option>Agrément et conformité réglementaire</option></select></label>
+            <label>Activité ou bien à assurer<input id="r-objet" placeholder="ex. taxi, entrepôt, import de marchandises"></label>
+            <label>Province<input id="r-prov" placeholder="ex. Kinshasa"></label>
+          </div>
+          <label style="margin-top:12px">Précisions<textarea id="r-detail" rows="2" placeholder="ex. assureur concerné, dates, montant"></textarea></label>
+          <button type="button" class="primary" id="r-go" style="margin-top:12px">Analyser ma situation</button>
+        </div>
+      </details>
+     </div>
+     <div id="fil" aria-live="polite"></div>
+    </div>
+   </div>
+   <div class="composer-wrap">
+    <div class="composer">
+      <div class="thumbs" id="thumbs"></div>
+      <form id="chat-form">
+        <button type="button" class="icon-btn" id="attach" aria-label="Joindre une photo" title="Joindre une photo (certificat, police, constat…)"><svg class="ic"><use href="#i-paperclip"/></svg></button>
+        <input type="file" id="photo" accept="image/*" multiple hidden>
+        <textarea id="q" rows="1" data-i18n-ph="composer.placeholder" placeholder="Posez votre question sur les assurances..." aria-label="Votre question"></textarea>
+        <button type="button" class="icon-btn" id="mic" hidden aria-label="Dicter la question" title="Dicter la question"><svg class="ic"><use href="#i-mic"/></svg></button>
+        <button class="send" id="send" aria-label="Envoyer"><svg class="ic"><use href="#i-arrow-up"/></svg></button>
+      </form>
+    </div>
+    <p class="disclaimer" data-i18n="composer.disclaimer">ARiA s'appuie sur les textes officiels. Ses réponses sont indicatives et ne remplacent pas une décision de l'autorité ni le conseil d'un professionnel agréé.</p>
+   </div>
+  </section>
+
+  <!-- historique -->
+  <section id="historique" class="view"><div class="page">
+    <div class="page-head"><h2 data-i18n="nav.history">Historique</h2><p>Vos conversations sont conservées sur cet appareil uniquement.</p></div>
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="h-q" type="search" placeholder="Rechercher dans l'historique" aria-label="Rechercher dans l'historique"></div>
+    <div id="h-list"></div>
+    <button type="button" class="ghost danger" id="h-clear" style="margin-top:10px"><svg class="ic"><use href="#i-trash-2"/></svg>Effacer tout l'historique</button>
+  </div></section>
+
+  <!-- questions fréquentes -->
+  <section id="faq" class="view"><div class="page">
+    <div class="page-head"><h2 data-i18n="nav.faq">Questions fréquentes</h2><p>Réponses courtes aux questions les plus posées. Poursuivez avec ARiA pour aller plus loin.</p></div>
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="faq-q" type="search" placeholder="Rechercher une question (ex. constat, RC auto, délai)" aria-label="Rechercher une question"></div>
+    <div class="chips" id="faq-cats"></div>
+    <div id="faq-list"></div>
+  </div></section>
+
+  <!-- annuaire -->
+  <section id="annuaire" class="view"><div class="page">
+    <div class="page-head"><h2 data-i18n="nav.directory">Annuaire des assureurs</h2><p id="ann-sub">Sociétés et intermédiaires agréés, d'après les listes officielles.</p></div>
+    <div class="search"><svg class="ic"><use href="#i-search"/></svg><input id="ann-q" type="search" placeholder="Nom ou numéro d'agrément" aria-label="Rechercher un opérateur"></div>
+    <div class="chips" id="ann-cats"></div>
+    <div id="ann-list"></div>
+  </div></section>
+
+  <!-- vérification -->
+  <section id="attestation" class="view"><div class="page">
+    <div class="page-head"><h2 data-i18n="nav.verify">Vérifier une assurance</h2><p>Contrôlez un certificat ou une attestation par son QR code, ou faites analyser le document par ARiA.</p></div>
   <div class="card">
     <strong>Vérifier une attestation par son QR code</strong>
     <p class="muted" style="margin:6px 0 12px;font-size:13px">Scannez le QR code du certificat ou de la vignette d'assurance : son numéro de référence est extrait puis recherché dans la base de vérification, avec la date de fin de couverture.</p>
     <div class="row-wrap" style="margin-bottom:10px">
-      <button type="button" class="primary accent" id="qr-scan">📷 Scanner le QR code</button>
+      <button type="button" class="primary accent" id="qr-scan"><svg class="ic"><use href="#i-scan-line"/></svg>Scanner le QR code</button>
       <button type="button" class="ghost" id="qr-pick" style="padding:9px 14px">Choisir une image</button>
       <input type="file" id="qr-camera" accept="image/*" capture="environment" hidden>
       <input type="file" id="qr-file" accept="image/*" hidden>
@@ -283,9 +421,31 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     <p class="muted" id="d-status"></p>
   </div>
   <div id="d-result"></div>
-</section>
+  </div></section>
 
-<section id="base" class="tab">
+  <!-- à propos -->
+  <section id="apropos" class="view"><div class="page">
+    <div class="about-hero"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><div><h2>AR<span style="color:var(--secondary)">i</span>A</h2><p data-i18n="brand.meaning">Assistant de Régulation et d'Information sur les Assurances</p></div></div>
+    <div class="card">
+      <p class="slogan" style="margin-top:0" data-i18n="brand.slogan">Comprendre. S'assurer. Se protéger.</p>
+      <p>ARiA est un assistant conversationnel spécialisé dans les assurances en République démocratique du Congo. Il aide les citoyens, les entreprises et les professionnels à comprendre leurs obligations et leurs droits, à vérifier une assurance et à effectuer leurs démarches.</p>
+      <p>Ses réponses s'appuient en priorité sur la base de connaissances officielle (<span id="about-base">Code des assurances, décrets, arrêtés, règlements et circulaires</span>) et sur le site de l'Autorité de Régulation et de Contrôle des Assurances. Les références utilisées sont indiquées sous chaque réponse.</p>
+      <p class="muted" style="margin-bottom:0">Les réponses sont fournies à titre indicatif. Elles ne remplacent ni une décision de l'autorité de régulation, ni le conseil d'un professionnel agréé.</p>
+    </div>
+    <div class="card">
+      <strong>Réclamations et contact officiel</strong>
+      <p class="muted" style="margin:6px 0 0">Adressez d'abord une réclamation écrite à votre assureur. Sans réponse satisfaisante, vous pouvez saisir l'Autorité de Régulation et de Contrôle des Assurances.</p>
+      <div class="contact">
+        <a href="mailto:info@arca.cd"><svg class="ic"><use href="#i-message-circle"/></svg>info@arca.cd</a>
+        <a href="tel:+243821920174"><svg class="ic"><use href="#i-user-round"/></svg>+243 821 920 174</a>
+        <div><svg class="ic"><use href="#i-building-2"/></svg>16, rue Pumbu, Kinshasa-Gombe</div>
+        <a href="https://arca.cd/" target="_blank" rel="noopener"><svg class="ic"><use href="#i-book-open"/></svg>arca.cd</a>
+      </div>
+    </div>
+  </div></section>
+
+  <!-- administration -->
+  <section id="base" class="view"><div class="page">
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>Documents indexés</strong><button class="primary" id="reload">Recharger la base</button></div>
     <form id="md-add" class="row-wrap" style="margin:12px 0 6px" hidden>
@@ -296,9 +456,8 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
     </form>
     <div id="kb"></div>
   </div>
-</section>
-
-<section id="admin" class="tab">
+  </div></section>
+  <section id="admin" class="view"><div class="page">
   <div class="card">
     <strong>Utilisateurs</strong>
     <form id="u-add" class="row-wrap" style="margin:12px 0 6px">
@@ -349,12 +508,74 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
       <p id="p-msg" class="muted" role="status"></p>
     </form>
   </div>
-</section>
-</main>
+  </div></section>
+ </div>
+</div>
 <script>
-const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const md=t=>DOMPurify.sanitize(marked.parse(t||''));
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.tab).classList.add('on');if(b.dataset.tab==='base')loadKb();if(b.dataset.tab==='admin')loadAdmin();});
+const ic=n=>`<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const LOGO='<svg class="logo" aria-hidden="true"><use href="#logo"/></svg>';
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+// ---------------- langues : toutes les chaînes de l'interface passent par t() ; ajouter une langue = ajouter une entrée à I18N
+const I18N={fr:{
+  'brand.meaning':"Assistant de Régulation et d'Information sur les Assurances",'brand.slogan':"Comprendre. S'assurer. Se protéger.",
+  'login.button':'Se connecter','welcome.hello':'Bonjour, je suis ARiA.','welcome.lead':'Toutes vos questions sur les assurances en RDC, au même endroit.',
+  'welcome.help':'Comment puis-je vous aider ?','situation.title':'Analyser ma situation',
+  'nav.new':'Nouvelle conversation','nav.chat':'Assistant','nav.history':'Historique','nav.faq':'Questions fréquentes','nav.directory':'Annuaire des assureurs',
+  'nav.verify':'Vérifier une assurance','nav.about':"À propos d'ARiA",'nav.recent':'Récentes','recent.empty':'Aucune conversation pour l\'instant.',
+  'composer.placeholder':'Posez votre question sur les assurances...',
+  'composer.disclaimer':"ARiA s'appuie sur les textes officiels. Ses réponses sont indicatives et ne remplacent pas une décision de l'autorité ni le conseil d'un professionnel agréé.",
+  'chat.thinking':'ARiA consulte les textes officiels…','chat.refs':'Références','chat.copy':'Copier','chat.copied':'Copié',
+  'chat.useful':'Réponse utile','chat.notuseful':'Réponse à améliorer','chat.thanks':'Merci pour votre retour.','chat.continue':'Poursuivre avec ARiA',
+  'chat.openverify':"Ouvrir l'outil de vérification",'chat.contact':"Écrire à l'autorité de régulation",
+},};
+let LANG='fr';
+const t=k=>I18N[LANG]?.[k]??I18N.fr[k]??k;
+function applyI18n(){document.documentElement.lang=LANG;$$('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));$$('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));}
+applyI18n();
+
+// ---------------- intentions : raccourcis de l'accueil et suggestions de suite (mots-clés sans accents)
+const INTENTS=[
+ {id:'auto',icon:'car',label:'Assurance automobile',q:"Assurance automobile : quelles sont mes obligations en RDC (responsabilité civile), les garanties minimales et ce que je dois vérifier sur mon certificat d'assurance ?",
+  kw:['auto','vehicule','voiture','moto','taxi','rc automobile','circulation','immatriculation'],
+  next:["Que risque-t-on à circuler sans assurance automobile ?","Quelles mentions doit porter un certificat d'assurance automobile ?"]},
+ {id:'sante',icon:'heart-pulse',label:'Assurance santé',q:"Assurance santé : comment fonctionne l'assurance maladie en RDC, qui peut la proposer et quels sont mes droits d'assuré ?",
+  kw:['sante','maladie','medical','hopital','soins','mutuelle'],
+  next:["Qui peut gérer une assurance maladie en RDC ?","Mon employeur doit-il m'assurer pour la maladie ?"]},
+ {id:'vie',icon:'heart-handshake',label:'Assurance vie',q:"Assurance vie : quels produits existent en RDC, quels assureurs sont agréés pour la branche vie et à quoi dois-je faire attention avant de souscrire ?",
+  kw:['assurance vie','branche vie','deces','epargne','retraite','capital','beneficiaire'],
+  next:["Quels assureurs sont agréés pour la branche vie ?","Comment désigner un bénéficiaire dans un contrat d'assurance vie ?"]},
+ {id:'habitation',icon:'house',label:'Assurance habitation',q:"Assurance habitation : l'assurance incendie des bâtiments est-elle obligatoire en RDC et que couvre une assurance habitation ?",
+  kw:['habitation','maison','logement','batiment','incendie','immeuble','locataire'],
+  next:["Qui doit assurer un bâtiment contre l'incendie ?","Que faire après un incendie dans mon logement ?"]},
+ {id:'assureur',icon:'building-2',label:'Trouver un assureur',q:"Trouver un assureur : comment choisir une société d'assurance ou un courtier agréé en RDC selon mon besoin, et comment vérifier son agrément ?",
+  kw:['assureur','courtier','agrement','agree','intermediaire','societe d assurance','agent general'],
+  next:["Quelle différence entre un courtier et un agent général ?","Comment vérifier le numéro d'agrément d'un assureur ?"]},
+ {id:'verifier',icon:'badge-check',label:'Vérifier une assurance',q:"Vérifier une assurance : comment m'assurer qu'une attestation ou une police d'assurance est authentique et que l'assureur est agréé ?",
+  kw:['verifier','attestation','certificat','authentique','faux','qr','vignette'],
+  next:["Quelles mentions obligatoires doit porter une attestation d'assurance ?","Que faire si je soupçonne une fausse attestation ?"],action:'verifier'},
+ {id:'sinistre',icon:'file-warning',label:'Déclarer un sinistre',q:"Déclarer un sinistre : quelles sont les démarches, les délais et les documents à fournir à mon assureur en RDC ?",
+  kw:['sinistre','accident','declarer','constat','indemnisation','indemniser','dommage','vol'],
+  next:["Dans quel délai l'assureur doit-il m'indemniser ?","Que faire si l'assureur refuse de m'indemniser ?"]},
+ {id:'reclamation',icon:'message-square-warning',label:'Introduire une réclamation',q:"Introduire une réclamation : comment contester une décision de mon assureur, puis saisir l'autorité de régulation des assurances ?",
+  kw:['reclamation','plainte','litige','contester','recours','refus','mediation'],
+  next:["Quels documents joindre à une réclamation ?","Combien de temps l'assureur a-t-il pour répondre à une réclamation ?"],action:'contact'},
+];
+$('#intents').innerHTML=INTENTS.map(i=>`<button type="button" class="intent" data-intent="${i.id}">${ic(i.icon)}<span>${esc(i.label)}</span></button>`).join('');
+$('#intents').onclick=e=>{const b=e.target.closest('[data-intent]');if(b)ask(INTENTS.find(i=>i.id===b.dataset.intent).q);};
+
+// ---------------- navigation entre les vues
+function show(v){$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));$$('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===v));
+  document.body.classList.remove('nav-open');
+  if(v==='base')loadKb();if(v==='admin')loadAdmin();if(v==='faq')loadFaq();if(v==='annuaire')loadAnnuaire();if(v==='historique')renderHistory();}
+document.addEventListener('click',e=>{
+  const v=e.target.closest('[data-view]');if(v){show(v.dataset.view);return;}
+  const a=e.target.closest('[data-ask]');if(a){show('assistant');ask(a.dataset.ask);}});
+$('#menu').onclick=()=>document.body.classList.add('nav-open');$('#scrim').onclick=()=>document.body.classList.remove('nav-open');
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('nav-open');});
 
 // ---------------- connexion : Supabase Auth appelé depuis le navigateur ; le serveur vérifie le jeton à chaque requête
 let CFG=null,sess=null,me=null,refreshing=null;const SKEY='assistantArcaSession';
@@ -368,15 +589,11 @@ async function authToken(grant,body){
   saveSess({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()/1000+(j.expires_in||3600)});
 }
 const refresh=()=>refreshing??=authToken('refresh_token',{refresh_token:sess.refresh_token}).finally(()=>refreshing=null);
-// Page d'accueil : présentation d'abord, puis la zone de connexion s'illumine.
 const reduceMotion=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function highlightLogin(focus=true){const c=$('#lp-login');$('#login').classList.add('ready');c.classList.add('ready');
-  c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');
+function highlightLogin(focus=true){const c=$('#lp-login');c.classList.add('ready','flash');setTimeout(()=>c.classList.remove('flash'),900);
   c.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'center'});
-  if(focus)setTimeout(()=>$('#l-email').focus({preventScroll:true}),reduceMotion?0:450);}
-function showLogin(msg){const wasHidden=$('#login').hidden;$('#login').hidden=false;$('#l-err').textContent=msg||'';
-  if(msg)highlightLogin();
-  else if(wasHidden)setTimeout(()=>{$('#login').classList.add('ready');$('#lp-login').classList.add('ready');},reduceMotion?0:1300);}
+  if(focus)setTimeout(()=>$('#l-email').focus({preventScroll:true}),reduceMotion?0:350);}
+function showLogin(msg){$('#login').hidden=false;$('#l-err').textContent=msg||'';if(msg)highlightLogin();}
 document.querySelectorAll('[data-goto-login]').forEach(b=>b.onclick=()=>highlightLogin());
 function expire(){saveSess(null);showLogin('Session expirée, reconnectez-vous.');throw new Error('Session expirée, reconnectez-vous.');}
 async function api(path,opts={}){
@@ -394,7 +611,8 @@ async function afterLogin(){
   try{const r=await api('/api/moi');const j=await r.json();if(!r.ok){if(r.status===403)saveSess(null);throw new Error(j.detail||r.statusText);}me=j;}
   catch(e){showLogin(e.message);return;}
   $('#login').hidden=true;$('#userbox').hidden=false;$('#u-email').textContent=me.email;
-  const admin=me.role==='admin';$('nav [data-tab=admin]').hidden=!admin;$('#reload').hidden=!admin;$('#md-add').hidden=!admin;
+  const admin=me.role==='admin';$$('[data-admin]').forEach(x=>x.hidden=!admin);$('#reload').hidden=!admin;$('#md-add').hidden=!admin;
+  loadConvs();
 }
 $('#l-form').onsubmit=async e=>{e.preventDefault();$('#l-go').disabled=true;$('#l-err').textContent='';
   try{await authToken('password',{email:$('#l-email').value.trim(),password:$('#l-pw').value});$('#l-pw').value='';await afterLogin();}
@@ -404,13 +622,87 @@ $('#logout').onclick=()=>{const s=sess;saveSess(null);
   if(s)fetch(`${CFG.supabase_url}/auth/v1/logout`,{method:'POST',headers:{apikey:CFG.supabase_anon_key,Authorization:`Bearer ${s.access_token}`}}).catch(()=>{});
   location.reload();};
 (async()=>{try{CFG=await(await fetch('/api/config')).json();}catch{CFG=null;}
-  if(CFG?.base){const f=n=>Number(n).toLocaleString('fr-FR');$('#lp-docs').textContent=f(CFG.base.documents);$('#lp-pages').textContent=f(CFG.base.pages);}
+  if(CFG?.base){const f=n=>Number(n).toLocaleString('fr-FR');$('#lp-docs').textContent=f(CFG.base.documents);$('#lp-pages').textContent=f(CFG.base.pages);
+    $('#about-base').textContent=`${f(CFG.base.documents)} textes officiels, ${f(CFG.base.pages)} pages : Code des assurances, décrets, arrêtés, règlements et circulaires`;}
   if(!CFG?.auth_configuree){showLogin("Connexion non configurée sur le serveur. Contactez l'administrateur.");$('#l-go').disabled=true;return;}
   if(sess)afterLogin();else showLogin();})();
 
-// ---------------- assistant
-const history=[];
-function bubble(role,html){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=html;$('#fil').appendChild(d);$('#fil').scrollTop=1e9;return d;}
+// ---------------- historique des conversations : sur cet appareil uniquement (texte seul, sans les photos)
+let convs=[],conv=null;
+const HKEY=()=>`aria.conversations.${me?.id||'anon'}`;
+function loadConvs(){try{convs=JSON.parse(localStorage.getItem(HKEY())||'[]');}catch{convs=[];}renderRecent();}
+function saveConvs(){convs=convs.slice(0,40);try{localStorage.setItem(HKEY(),JSON.stringify(convs));}catch{}renderRecent();}
+function renderRecent(){$('#recent').innerHTML=convs.length?convs.slice(0,12).map(c=>`<button type="button" data-conv="${c.id}" class="${conv?.id===c.id?'on':''}" title="${esc(c.titre)}">${esc(c.titre)}</button>`).join('')
+  :`<p class="empty">${esc(t('recent.empty'))}</p>`;}
+function persist(){
+  const msgs=history.map(m=>({role:m.role,content:m.content,...(m.images?.length?{photos:m.images.length}:{})}));
+  if(!conv){conv={id:Date.now().toString(36),titre:(history[0].content||'Photo').replace(/\s+/g,' ').slice(0,80),maj:Date.now(),messages:msgs};convs.unshift(conv);}
+  else{conv.messages=msgs;conv.maj=Date.now();convs=[conv,...convs.filter(c=>c.id!==conv.id)];}
+  saveConvs();}
+function openConv(id){const c=convs.find(x=>x.id===id);if(!c)return;stopGen();conv=c;history.length=0;$('#fil').innerHTML='';$('#welcome').hidden=true;$('#assistant').classList.add('started');
+  let question='';
+  for(const m of c.messages){const content=m.content||(m.photos?'[photo jointe, non conservée]':'');history.push({role:m.role,content,images:[]});
+    if(m.role==='user'){question=content;userRow(m.content,[],m.photos);}else finishBot(botRow(),m.content,[],question,false);}
+  renderRecent();show('assistant');scrollEnd(true);}
+$('#recent').onclick=e=>{const b=e.target.closest('[data-conv]');if(b)openConv(b.dataset.conv);};
+const frDateTime=ms=>new Date(ms).toLocaleString('fr-FR',{dateStyle:'medium',timeStyle:'short'});
+function renderHistory(){const q=norm($('#h-q').value),list=convs.filter(c=>!q||norm(c.titre+' '+c.messages.map(m=>m.content).join(' ')).includes(q));
+  $('#h-clear').hidden=!convs.length;
+  $('#h-list').innerHTML=list.length?list.map(c=>`<div class="hist-item"><button type="button" class="t" data-conv="${c.id}"><b>${esc(c.titre)}</b><span>${frDateTime(c.maj)} · ${c.messages.length} messages</span></button>
+    <button type="button" class="icon-btn" data-del="${c.id}" aria-label="Supprimer la conversation">${ic('trash-2')}</button></div>`).join('')
+    :`<div class="empty-state">${ic('history')}<p>${convs.length?'Aucune conversation ne correspond.':'Aucune conversation pour l\'instant.'}</p></div>`;}
+$('#h-q').oninput=renderHistory;
+$('#h-list').onclick=e=>{const o=e.target.closest('[data-conv]');if(o)return openConv(o.dataset.conv);
+  const d=e.target.closest('[data-del]');if(d){convs=convs.filter(c=>c.id!==d.dataset.del);if(conv?.id===d.dataset.del)newChat(false);saveConvs();renderHistory();}};
+$('#h-clear').onclick=()=>{if(!confirm('Effacer toutes les conversations enregistrées sur cet appareil ?'))return;convs=[];newChat(false);saveConvs();renderHistory();};
+
+// ---------------- conversation
+const history=[];let busy=false,ctrl=null;
+const scroller=$('#chat-scroll');
+function scrollEnd(force){if(force||scroller.scrollHeight-scroller.scrollTop-scroller.clientHeight<160)scroller.scrollTop=scroller.scrollHeight;}
+function stopGen(){if(ctrl){ctrl.abort();ctrl=null;}}
+function newChat(go=true){stopGen();conv=null;history.length=0;$('#fil').innerHTML='';$('#welcome').hidden=false;$('#assistant').classList.remove('started');renderRecent();
+  if(go){show('assistant');$('#q').focus();}}
+$('#new-chat').onclick=()=>newChat();$('#new-chat-m').onclick=()=>newChat();
+function userRow(text,images=[],photos=0){const r=document.createElement('div');r.className='row user';
+  r.innerHTML=`<div class="body">${images.map((u,i)=>`<img src="${u}" alt="Photo ${i+1}">`).join('')}${photos&&!images.length?`<span class="ph">${ic('paperclip')}${photos} photo(s)</span>`:''}${esc(text)}</div>`;
+  $('#fil').appendChild(r);scrollEnd(true);}
+function botRow(){const r=document.createElement('div');r.className='row bot';
+  r.innerHTML=`<div class="avatar">${LOGO}</div><div class="cell"><div class="body"><span class="typing"><span class="dots"><span></span><span></span><span></span></span>${esc(t('chat.thinking'))}</span></div></div>`;
+  $('#fil').appendChild(r);scrollEnd(true);return r;}
+// Les références « (document, p. N) » citées par le modèle sont remplacées par un renvoi numéroté et listées sous la réponse.
+const REF=/\s?\(([^()\n]{2,200}?(?:\.pdf|\.md|\bp\.\s?\d+|\bpage\s\d+|\bsection\s\d+|\bart(?:icle|\.)\s?\d+)[^()\n]{0,120})\)/gi;
+const prettyRef=s=>s.replace(/(?:\d\d_[a-z_]+(?:\/|__))?([\w.\-]+)\.(?:pdf|md)\b/gi,(m,n)=>n.replace(/[_]+/g,' ').replace(/(\d{4}-\d{2}-\d{2})-?/,'$1 · '));
+function splitRefs(text){const refs=[];
+  const out=(text||'').replace(REF,(m,inner)=>{const label=prettyRef(inner.trim());let n=refs.indexOf(label);if(n<0){refs.push(label);n=refs.length-1;}
+    return `<sup class="fn" title="${esc(label)}">${n+1}</sup>`;});
+  return {html:md(out),refs};}
+function wrapTables(el){el.querySelectorAll('table').forEach(tb=>{if(tb.parentElement.classList.contains('tbl'))return;const w=document.createElement('div');w.className='tbl';tb.replaceWith(w);w.appendChild(tb);});}
+function renderBody(r,text){const {html,refs}=splitRefs(text);const b=r.querySelector('.body');b.innerHTML=html;wrapTables(b);return refs;}
+function detect(text){const n=norm(text);return INTENTS.filter(i=>i.kw.some(k=>n.includes(k)));}
+function finishBot(r,text,sources,question,live=true){
+  const refs=renderBody(r,text),cell=r.querySelector('.cell');
+  const web=sources.map(s=>/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>`:esc(s.document));
+  const items=[...refs.map(esc),...web];
+  if(items.length)cell.insertAdjacentHTML('beforeend',`<details class="refs"><summary>${ic('book-open')}${esc(t('chat.refs'))} (${items.length})</summary><ol>${items.map(x=>`<li>${x}</li>`).join('')}</ol></details>`);
+  cell.insertAdjacentHTML('beforeend',`<div class="actions">
+    <button type="button" class="icon-btn" data-act="copy" title="${esc(t('chat.copy'))}" aria-label="${esc(t('chat.copy'))}">${ic('copy')}</button>
+    <button type="button" class="icon-btn" data-act="utile" title="${esc(t('chat.useful'))}" aria-label="${esc(t('chat.useful'))}">${ic('thumbs-up')}</button>
+    <button type="button" class="icon-btn" data-act="pas_utile" title="${esc(t('chat.notuseful'))}" aria-label="${esc(t('chat.notuseful'))}">${ic('thumbs-down')}</button></div>`);
+  r._text=text;r._question=question;
+  if(!live)return;
+  // Suggestions : questions de suite liées au sujet détecté, et accès direct aux services concernés.
+  const found=detect(question+' '+text),seen=new Set([norm(question)]),chips=[];
+  for(const i of found){if(i.action==='verifier')chips.push(`<button type="button" data-view="attestation">${ic('scan-line')}${esc(t('chat.openverify'))}</button>`);
+    if(i.action==='contact')chips.push(`<button type="button" data-view="apropos">${ic('message-circle')}${esc(t('chat.contact'))}</button>`);}
+  for(const i of found)for(const q of i.next)if(!seen.has(norm(q))&&chips.length<4){seen.add(norm(q));chips.push(`<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`);}
+  if(chips.length)cell.insertAdjacentHTML('beforeend',`<div class="sugg">${chips.join('')}</div>`);}
+$('#fil').onclick=async e=>{const b=e.target.closest('[data-act]');if(!b)return;const r=b.closest('.row');
+  if(b.dataset.act==='copy'){try{await navigator.clipboard.writeText(r._text||'');b.innerHTML=ic('check');b.title=t('chat.copied');setTimeout(()=>{b.innerHTML=ic('copy');b.title=t('chat.copy');},1500);}catch{}return;}
+  r.querySelectorAll('[data-act=utile],[data-act=pas_utile]').forEach(x=>{x.classList.toggle('on',x===b);x.disabled=true;});
+  b.title=t('chat.thanks');
+  api('/api/avis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({note:b.dataset.act,question:(r._question||'').slice(0,4000),reponse:(r._text||'').slice(0,20000)})}).catch(()=>{});};
+
 // Photos : le sélecteur du téléphone propose appareil photo ou galerie ; réduites avant envoi (réseau mobile).
 const pending=[],MAX_PHOTOS=4;
 async function shrink(file,max=1600){const url=URL.createObjectURL(file);
@@ -423,41 +715,92 @@ $('#attach').onclick=()=>$('#photo').click();
 $('#photo').onchange=async()=>{for(const f of $('#photo').files){if(pending.length>=MAX_PHOTOS){alert(`${MAX_PHOTOS} photos maximum par message.`);break;}
     try{pending.push(await shrink(f));}catch{alert(`Impossible de lire « ${f.name} ». Essayez une photo JPEG ou PNG.`);}}
   $('#photo').value='';renderThumbs();};
+
 async function ask(text,images=[]){
-  if(!text.trim()&&!images.length)return; $('#send').disabled=true;
-  history.push({role:'user',content:text,images}); bubble('user',images.map((u,i)=>`<img src="${u}" alt="Photo ${i+1}">`).join('')+esc(text));
-  const box=bubble('bot','<span class="muted">Recherche dans les textes…</span>'); let acc='';
+  if(busy||(!text.trim()&&!images.length))return;busy=true;$('#send').disabled=true;
+  $('#welcome').hidden=true;$('#assistant').classList.add('started');show('assistant');
+  history.push({role:'user',content:text,images});userRow(text,images);
+  const r=botRow();let acc='',sources=[],ok=false;ctrl=new AbortController();const mine=ctrl;
   try{
-    const r=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history})});
-    if(!r.ok)throw new Error((await r.json()).detail||r.statusText);
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    const res=await api('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:history}),signal:mine.signal});
+    if(!res.ok)throw new Error((await res.json()).detail||res.statusText);
+    const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
     for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
       let i;while((i=buf.indexOf('\n\n'))>=0){const raw=buf.slice(0,i);buf=buf.slice(i+2);
         const ev=(raw.match(/^event: (.*)$/m)||[])[1],data=JSON.parse((raw.match(/^data: (.*)$/m)||[])[1]||'null');
-        if(ev==='delta'){acc+=data;box.innerHTML=md(acc);$('#fil').scrollTop=1e9;}
-        else if(ev==='erreur'){box.innerHTML+=`<p class="s-non_conforme">${esc(data)}</p>`;}
-        else if(ev==='fin'&&data.sources.length){const seen=new Set();const items=data.sources.filter(s=>{const k=s.document+s.page;if(seen.has(k))return false;seen.add(k);return true;})
-          .map(s=>`<li title="${esc(s.extrait)}">${/^https:\/\//.test(s.url||'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.document)}</a>`:esc(s.document)}${s.page?' — p. '+s.page:''}</li>`).join('');box.innerHTML+=`<div class="sources">Sources :<ul>${items}</ul></div>`;}
+        if(ev==='delta'){acc+=data;renderBody(r,acc);scrollEnd();}
+        else if(ev==='erreur'){throw new Error(data);}
+        else if(ev==='fin'){const seen=new Set();sources=(data.sources||[]).filter(s=>{const k=s.url||s.document;if(seen.has(k))return false;seen.add(k);return true;});}
       }}
-    history.push({role:'assistant',content:acc||'(pas de réponse)'});
-  }catch(e){box.innerHTML=`<span class="s-non_conforme">${esc(e.message)}</span>`;history.pop();pending.push(...images);renderThumbs();}
-  $('#send').disabled=false;
+    ok=true;
+  }catch(e){if(mine.signal.aborted){busy=false;$('#send').disabled=false;return;}
+    r.querySelector('.body').innerHTML=(acc?md(acc):'')+`<p class="err">${esc(e.message)}</p>`;}
+  if(ctrl===mine)ctrl=null;
+  if(ok){history.push({role:'assistant',content:acc||'(pas de réponse)'});finishBot(r,acc||'(pas de réponse)',sources,text);persist();}
+  else{history.pop();pending.push(...images);renderThumbs();if(!$('#q').value)$('#q').value=text;}
+  busy=false;$('#send').disabled=false;scrollEnd();
 }
-$('#chat-form').onsubmit=e=>{e.preventDefault();const t=$('#q').value;$('#q').value='';const imgs=pending.splice(0);renderThumbs();ask(t,imgs);};
+const q=$('#q');
+const grow=()=>{q.style.height='auto';q.style.height=Math.min(q.scrollHeight,200)+'px';};
+q.addEventListener('input',grow);
+$('#chat-form').onsubmit=e=>{e.preventDefault();if(busy)return;const txt=q.value;const imgs=pending.splice(0);q.value='';grow();renderThumbs();ask(txt,imgs);};
 // Sur téléphone, Entrée = retour à la ligne ; on envoie avec le bouton.
-$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('#chat-form').requestSubmit();}};
-document.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>ask(b.textContent));
-// Panneau « Analyser ma situation » : ouvert par défaut sur ordinateur, fermé sur téléphone ; le choix est mémorisé.
-const side=$('#side'),isMobile=()=>matchMedia('(max-width:800px)').matches;
-const syncSide=()=>$('#layout').classList.toggle('collapsed',!side.open);
-try{const v=localStorage.getItem('sideOpen');side.open=v===null?!isMobile():v==='1';}catch{side.open=!isMobile();}
-syncSide();side.addEventListener('toggle',()=>{syncSide();try{localStorage.setItem('sideOpen',side.open?'1':'0');}catch{}});
-$('#r-go').onclick=()=>{if(isMobile())side.open=false;ask(`Analyse ma situation au regard de la réglementation des assurances en RDC : obligations d'assurance, droits, démarches et opérateurs agréés concernés.
+q.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();$('#chat-form').requestSubmit();}};
+$('#r-go').onclick=()=>{$('#side').open=false;ask(`Analyse ma situation au regard de la réglementation des assurances en RDC : obligations d'assurance, droits, démarches et opérateurs agréés concernés.
 - Profil : ${$('#r-profil').value}
 - Besoin : ${$('#r-besoin').value}
 - Activité ou bien à assurer : ${$('#r-objet').value||'non précisé'}
 - Province : ${$('#r-prov').value||'non précisée'}
 - Précisions : ${$('#r-detail').value||'aucune'}`);};
+
+// Saisie vocale : affichée seulement si le navigateur la prend en charge (Chrome, Edge, Safari).
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){let rec=null;const mic=$('#mic');mic.hidden=false;
+  mic.onclick=()=>{if(rec){rec.stop();return;}
+    rec=new SR();rec.lang='fr-FR';rec.interimResults=true;rec.continuous=false;const base=q.value.trim();
+    rec.onresult=e=>{let s='';for(const x of e.results)s+=x[0].transcript;q.value=(base?base+' ':'')+s;grow();};
+    rec.onend=()=>{rec=null;mic.classList.remove('on');mic.innerHTML=ic('mic');q.focus();};
+    rec.onerror=()=>{};
+    try{rec.start();mic.classList.add('on');mic.innerHTML=ic('mic-off');}catch{rec=null;}};}
+
+// ---------------- questions fréquentes (fiche Markdown « FAQ… » de la base de connaissances)
+let FAQ=null,faqCat='';
+async function loadFaq(){if(!FAQ){$('#faq-list').innerHTML='<p class="muted">Chargement…</p>';
+    try{FAQ=await call('/api/faq');}catch(e){$('#faq-list').innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}}
+  renderFaq();}
+function renderFaq(){const cats=FAQ.categories,words=norm($('#faq-q').value).split(/\s+/).filter(Boolean);
+  if(!cats.length){$('#faq-cats').innerHTML='';$('#faq-list').innerHTML=`<div class="empty-state">${ic('circle-help')}<p>La FAQ n'est pas encore publiée.</p>
+    ${me?.role==='admin'?`<p style="font-size:13.5px">Ajoutez une fiche <code>FAQ_Assurances_RDC.md</code> dans l'onglet <button type="button" class="ghost" data-view="base">Base de connaissances</button> (format : <code>## Catégorie</code>, <code>### Question</code>, réponse ; <code>★</code> devant une question populaire).</p>`:''}
+    <p>En attendant, posez votre question à ARiA :</p><div class="sugg" style="justify-content:center">${INTENTS.slice(0,4).map(i=>`<button type="button" data-ask="${esc(i.q)}">${ic(i.icon)}${esc(i.label)}</button>`).join('')}</div></div>`;return;}
+  $('#faq-cats').innerHTML=[['','Toutes'],...cats.map(c=>[c.nom,c.nom])].map(([v,l])=>`<button type="button" class="chip ${faqCat===v?'on':''}" data-cat="${esc(v)}">${esc(l)}</button>`).join('');
+  const all=cats.flatMap(c=>c.questions.map(x=>({...x,cat:c.nom})));
+  const list=all.filter(x=>(!faqCat||x.cat===faqCat)&&words.every(w=>norm(x.question+' '+x.reponse).includes(w)));
+  const pop=!words.length&&!faqCat?all.filter(x=>x.populaire):[];
+  const item=x=>`<details class="faq-item"><summary><span><span class="cat">${esc(x.cat)}</span><br>${esc(x.question)}</span><svg class="ic chev"><use href="#i-chevron-down"/></svg></summary>
+    <div class="ans"><div class="body">${md(x.reponse)}</div><button type="button" class="ghost" data-ask="${esc(x.question)}" style="margin-top:6px">${ic('message-circle')}${esc(t('chat.continue'))}</button></div></details>`;
+  $('#faq-list').innerHTML=(pop.length?`<p class="section-title">Questions populaires</p><div class="pop">${pop.map(x=>`<button type="button" data-open="${esc(x.question)}">${ic('sparkles')}<span>${esc(x.question)}</span></button>`).join('')}</div><p class="section-title">Toutes les questions</p>`:'')
+    +(list.length?list.map(item).join(''):`<div class="empty-state">${ic('search')}<p>Aucune question ne correspond. <button type="button" class="ghost" data-ask="${esc($('#faq-q').value)}">Demander à ARiA</button></p></div>`);}
+$('#faq-q').oninput=()=>FAQ&&renderFaq();
+$('#faq-cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){faqCat=b.dataset.cat;renderFaq();}};
+$('#faq-list').onclick=e=>{const b=e.target.closest('[data-open]');if(!b)return;const d=[...$$('#faq-list details')].find(x=>x.querySelector('summary').textContent.includes(b.dataset.open));
+  if(d){d.open=true;d.scrollIntoView({behavior:reduceMotion?'auto':'smooth',block:'center'});}};
+
+// ---------------- annuaire : listes officielles des opérateurs agréés (paramètres « règles d'attestation »)
+let REG=null,annCat='assureurs_agrees';
+const ANN={assureurs_agrees:'Assureurs',reassureurs_agrees:'Réassureurs',intermediaires_agrees:'Intermédiaires'};
+async function loadAnnuaire(){if(!REG){$('#ann-list').innerHTML='<p class="muted">Chargement…</p>';
+    try{REG=await call('/api/regles');}catch(e){$('#ann-list').innerHTML=`<p class="err">${esc(e.message)}</p>`;return;}
+    if(REG.date_listes)$('#ann-sub').textContent=`Sociétés et intermédiaires agréés, d'après les listes officielles (${REG.date_listes}). En cas de doute, consultez arca.cd.`;}
+  renderAnn();}
+function renderAnn(){const words=norm($('#ann-q').value).split(/\s+/).filter(Boolean);
+  $('#ann-cats').innerHTML=Object.entries(ANN).filter(([k])=>Array.isArray(REG[k])).map(([k,l])=>`<button type="button" class="chip ${annCat===k?'on':''}" data-cat="${k}">${l} (${REG[k].length})</button>`).join('');
+  const list=(REG[annCat]||[]).filter(o=>words.every(w=>norm(`${o.nom} ${o.agrement||''} ${o.categorie||''}`).includes(w)));
+  $('#ann-list').innerHTML=list.length?`<div class="dir">${list.map(o=>`<div class="op"><b>${esc(o.nom)}</b>
+    <span class="meta">${o.agrement?`Agrément n° ${esc(o.agrement)}`:'Agrément non précisé'}${o.categorie?` · ${esc(o.categorie)}`:''}</span>
+    <button type="button" class="ghost" data-ask="${esc(`Que peux-tu me dire sur ${o.nom}${o.agrement?` (agrément n° ${o.agrement})`:''} ? Est-il agréé et pour quelles activités ?`)}">${ic('message-circle')}Demander à ARiA</button></div>`).join('')}</div>`
+    :`<div class="empty-state">${ic('building-2')}<p>Aucun opérateur ne correspond.</p></div>`;}
+$('#ann-q').oninput=()=>REG&&renderAnn();
+$('#ann-cats').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){annCat=b.dataset.cat;renderAnn();}};
 
 // ---------------- analyse d'un certificat ou d'une police
 const drop=$('#drop'),file=$('#file');
