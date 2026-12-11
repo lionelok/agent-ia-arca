@@ -17,13 +17,13 @@ import uuid
 from datetime import date, datetime, timezone
 from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, PlainTextResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import UnidentifiedImageError
 from pydantic import BaseModel, Field
 
-from . import faq, parametres, supa
+from . import faq, parametres, supa, whatsapp
 from .attestation import ExtractionAttestation, controles, parse_date, verdict
 from .knowledge import KnowledgeBase
 from . import qr
@@ -271,6 +271,16 @@ def _build_messages(history: list[ChatMessage]) -> list[dict]:
     return msgs
 
 
+def repondre(messages: list[dict], consignes_canal: str = "") -> str:
+    """Réponse complète (sans streaming) pour les canaux de messagerie."""
+    p = parametres.current()
+    outils = {"tools": [ARCA_WEB_SEARCH]} if p.recherche_arca and p.effort_chat != "minimal" else {}
+    resp = get_client().responses.create(model=p.model, max_output_tokens=16000,
+                                         instructions=p.instructions_chat + consignes_canal,
+                                         reasoning={"effort": p.effort_chat}, input=messages, **outils)
+    return resp.output_text.strip() or "La demande n'a pas pu être traitée. Reformulez la question."
+
+
 @app.post("/api/chat", dependencies=CONNECTE)
 def chat(req: ChatRequest):
     messages = _build_messages(req.messages)
@@ -321,14 +331,123 @@ def chat(req: ChatRequest):
     return StreamingResponse(gen(), media_type="text/event-stream")
 
 
+# ------------------------------------------------------------------ WhatsApp
+CONSIGNES_WHATSAPP = """
+
+Canal : WhatsApp. Réponds en 1 500 caractères au plus, sans tableau ni titre, en paragraphes courts \
+ou listes à puces. Cite les textes par leur nom et article. Pour un contrôle d'attestation, invite \
+l'utilisateur à envoyer le PDF ou une photo nette du QR code."""
+AIDE_WHATSAPP = ("Je suis l'assistant de l'ARCA. Posez votre question sur l'assurance en RDC, "
+                 "envoyez la photo du QR code d'une attestation pour la vérifier, ou le PDF de l'attestation "
+                 "pour un contrôle complet.")
+
+
+@app.get("/webhook/whatsapp")
+def whatsapp_verification(request: Request):
+    """Abonnement du webhook : Meta renvoie le jeton choisi et attend le challenge en retour."""
+    q = request.query_params
+    if q.get("hub.mode") != "subscribe" or not whatsapp.verify_token_ok(q.get("hub.verify_token")):
+        raise HTTPException(403, "Jeton de vérification invalide.")
+    return PlainTextResponse(q.get("hub.challenge", ""))
+
+
+@app.post("/webhook/whatsapp")
+async def whatsapp_notification(request: Request, taches: BackgroundTasks):
+    body = await request.body()
+    if not whatsapp.signature_ok(body, request.headers.get("x-hub-signature-256")):
+        raise HTTPException(403, "Signature invalide.")
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        raise HTTPException(400, "JSON invalide.")
+    # Réponse 200 immédiate : sans elle, Meta renvoie la notification. Le traitement suit en tâche de fond.
+    for msg in whatsapp.messages_entrants(payload):
+        taches.add_task(traiter_whatsapp, msg)
+    return {"ok": True}
+
+
+def traiter_whatsapp(msg: dict) -> None:
+    numero = msg["de"]
+    if not whatsapp.autorise(numero):
+        log.info("whatsapp : numéro non autorisé %s", numero)
+        return
+    try:
+        debut_jour = datetime.now(timezone.utc).strftime("%Y-%m-%dT00:00:00Z")
+        if supa.wa_compter_depuis(numero, debut_jour) >= whatsapp.quota_jour():
+            if supa.wa_enregistrer(numero, "user", msg["texte"] or f"[{msg['type']}]", msg["id"]):
+                whatsapp.envoyer_texte(numero, "Limite quotidienne de questions atteinte. Réessayez demain.")
+            return
+        if not supa.wa_enregistrer(numero, "user", msg["texte"] or f"[{msg['type']}]", msg["id"]):
+            return  # notification déjà traitée
+        try:
+            whatsapp.marquer_lu(msg["id"])
+        except whatsapp.WhatsAppError as e:
+            log.warning("whatsapp : accusé de lecture : %s", e)
+        reponse = _reponse_whatsapp(msg)
+    except Exception:  # noqa: BLE001
+        log.exception("whatsapp : traitement")
+        reponse = "Un problème technique empêche de répondre pour l'instant. Réessayez dans quelques minutes."
+    try:
+        whatsapp.envoyer_texte(numero, reponse)
+        supa.wa_enregistrer(numero, "assistant", reponse)
+    except (whatsapp.WhatsAppError, supa.SupabaseError):
+        log.exception("whatsapp : envoi de la réponse")
+
+
+def _reponse_whatsapp(msg: dict) -> str:
+    if msg["type"] not in ("text", "image", "document"):
+        return "Je traite les messages écrits, les photos et les PDF. " + AIDE_WHATSAPP
+    images = []
+    if msg["media"]:
+        data, ctype = whatsapp.telecharger_media(msg["media"]["id"])
+        ctype = (msg["media"]["mime"] or ctype).split(";")[0].lower()
+        if ctype == "application/pdf":
+            return _texte_attestation(analyser_attestation(data, ctype, msg["media"]["nom"]))
+        if ctype not in IMAGE_TYPES:
+            return "Format non pris en charge : envoyez un PDF ou une photo (JPEG, PNG)."
+        res = verifier_qr_image(data, msg["media"]["nom"])
+        if res["statut"] != "illisible":  # un QR code a été trouvé : c'est une vérification
+            return res["message"] + _details_qr(res)
+        images = [f"data:{ctype};base64," + base64.standard_b64encode(data).decode()]
+    hist = [ChatMessage(role=r["role"], content=r["contenu"])
+            for r in supa.wa_historique(msg["de"], whatsapp.taille_historique() + 1)[:-1]]
+    while hist and hist[0].role != "user":
+        hist.pop(0)
+    hist.append(ChatMessage(role="user", content=msg["texte"], images=images))
+    return whatsapp.format_whatsapp(repondre(_build_messages(hist), CONSIGNES_WHATSAPP))
+
+
+def _details_qr(res: dict) -> str:
+    a = res.get("attestation") or {}
+    lignes = [f"{k.replace('_', ' ').capitalize()} : {v}" for k, v in a.items() if k != "reference"][:8]
+    return ("\n\n" + "\n".join(lignes)) if lignes else ""
+
+
+def _texte_attestation(r: dict) -> str:
+    ext = r["extraction"]
+    if not ext["est_une_attestation"]:
+        return "Ce document ne semble pas être une attestation d'assurance. " + ext.get("synthese", "")
+    t = f"*Contrôle de l'attestation : {r['verdict']}* ({r['score']} % des points conformes)\n\n{ext['synthese']}"
+    problemes = [c for c in r["controles"] if c["statut"] != "conforme"]
+    if problemes:
+        t += "\n\n*Points à revoir :*\n" + "\n".join(
+            f"• {c['point']} : {c['explication']}"
+            for c in problemes[:8])
+    return t + "\n\n_Analyse indicative : en cas de doute, contactez l'assureur ou l'ARCA._"
+
+
 # -------------------------------------------------- vérification d'attestation
 @app.post("/api/verifier-attestation", dependencies=CONNECTE)
 async def verifier_attestation(fichier: UploadFile = File(...)):
-    data = await fichier.read()
+    return analyser_attestation(await fichier.read(), fichier.content_type, fichier.filename)
+
+
+def analyser_attestation(data: bytes, content_type: str | None, filename: str) -> dict:
+    """Contrôle d'un certificat (PDF ou photo) : extraction par l'IA puis contrôles déterministes."""
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
         raise HTTPException(413, f"Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo).")
-    ctype = (fichier.content_type or "").lower()
-    if ctype == "application/pdf" or fichier.filename.lower().endswith(".pdf"):
+    ctype = (content_type or "").lower()
+    if ctype == "application/pdf" or filename.lower().endswith(".pdf"):
         doc_block = {"type": "input_file", "filename": "attestation_a_verifier.pdf",
                      "file_data": "data:application/pdf;base64," + base64.standard_b64encode(data).decode()}
     elif ctype in IMAGE_TYPES:
@@ -368,15 +487,18 @@ async def verifier_attestation(fichier: UploadFile = File(...)):
     auto = controles(ext, p.regles_attestation) if ext["est_une_attestation"] else []
     ia = [{**p, "source": "analyse_ia"} for p in ext.pop("analyse")]
     tous = auto + ia
-    return {"fichier": fichier.filename, "base_mode": kb.mode, **verdict(tous),
+    return {"fichier": filename, "base_mode": kb.mode, **verdict(tous),
             "extraction": ext, "controles": tous}
 
 
 # ------------------------------------------------ vérification par QR code
 @app.post("/api/verifier-qr", dependencies=CONNECTE)
 async def verifier_qr(fichier: UploadFile = File(...)):
+    return verifier_qr_image(await fichier.read(), fichier.filename)
+
+
+def verifier_qr_image(data: bytes, filename: str) -> dict:
     """QR code → numéro de référence → recherche (table Supabase en mode test, API en mode live) → validité."""
-    data = await fichier.read()
     if len(data) > MAX_UPLOAD_MB * 1_048_576:
         raise HTTPException(413, f"Fichier trop volumineux (max {MAX_UPLOAD_MB} Mo).")
     try:
@@ -384,7 +506,7 @@ async def verifier_qr(fichier: UploadFile = File(...)):
     except UnidentifiedImageError:
         raise HTTPException(415, "Format accepté : photo ou image PNG, JPEG, WEBP du QR code.")
     p = parametres.current()
-    base = {"mode": p.verification_qr_mode, "fichier": fichier.filename, "qr": codes[0] if codes else None, "reference": None}
+    base = {"mode": p.verification_qr_mode, "fichier": filename, "qr": codes[0] if codes else None, "reference": None}
     if not codes:
         return {**base, "statut": "illisible",
                 "message": "Aucun QR code lisible sur l'image. Reprenez une photo nette, bien cadrée et éclairée."}

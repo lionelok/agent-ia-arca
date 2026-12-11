@@ -178,3 +178,29 @@ def save_markdown(chemin: str, contenu: str, user_id: str) -> None:
 def delete_markdown(chemin: str) -> None:
     from urllib.parse import quote
     _request("DELETE", f"/rest/v1/base_markdown?chemin=eq.{quote(chemin, safe='')}", service=True)
+
+
+# ----------------------------------------------------- conversations WhatsApp
+def wa_enregistrer(numero: str, role: str, contenu: str, message_id: str | None = None) -> bool:
+    """Ajoute un message. False si message_id est déjà enregistré (Meta renvoie parfois la même notification)."""
+    try:
+        _request("POST", "/rest/v1/whatsapp_messages", service=True, prefer="return=minimal",
+                 body={"numero": numero, "role": role, "contenu": contenu, "message_id": message_id})
+    except SupabaseError as e:
+        if e.status == 409:
+            return False
+        raise
+    return True
+
+
+def wa_historique(numero: str, n: int) -> list[dict]:
+    """n derniers messages, du plus ancien au plus récent."""
+    rows = _request("GET", f"/rest/v1/whatsapp_messages?numero=eq.{numero}&select=role,contenu"
+                           f"&order=id.desc&limit={n}", service=True) or []
+    return rows[::-1]
+
+
+def wa_compter_depuis(numero: str, depuis: str) -> int:
+    rows = _request("GET", f"/rest/v1/whatsapp_messages?numero=eq.{numero}&role=eq.user"
+                           f"&created_at=gte.{depuis}&select=id&limit=1000", service=True) or []
+    return len(rows)
