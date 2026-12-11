@@ -6,6 +6,10 @@ Les fiches Markdown (.md) sont chargées depuis l'interface (onglet Base de conn
 et stockées dans Supabase : `markdown_loader` les fournit, `reload_markdown()` les réindexe
 sans relire les PDF.
 
+Extraire le texte des PDF prend plus d'une minute : `_index_pdf.json` (généré par
+`scripts/indexer_pdf.py` et livré avec le code) le garde par fichier ; un PDF absent
+de l'index ou modifié depuis est relu au démarrage.
+
 Deux modes :
 - "complet"   : la base est petite (< MAX_FULL_MB et < MAX_FULL_PAGES). Les PDF
                 sont envoyés tels quels au modèle (lecture native, y compris des
@@ -18,6 +22,8 @@ Deux modes :
 from __future__ import annotations
 
 import base64
+import hashlib
+import json
 import math
 import os
 import re
@@ -31,6 +37,7 @@ from typing import Callable
 from pypdf import PdfReader
 
 BASE_DIR = Path(os.environ.get("KB_DIR", Path(__file__).resolve().parent.parent / "base_connaissances"))
+INDEX_PDF = "_index_pdf.json"  # dans base_dir
 # Au-delà de ~60 pages, envoyer toute la base à chaque question coûte 30 à 40 s : on passe en mode « recherche ».
 MAX_FULL_MB = float(os.environ.get("KB_MAX_FULL_MB", "2"))
 MAX_FULL_PAGES = int(os.environ.get("KB_MAX_FULL_PAGES", "60"))
@@ -71,6 +78,46 @@ class Doc:
     @property
     def markdown(self) -> bool:
         return self.contenu is not None
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def pdf_indexables(base_dir: Path) -> list[tuple[str, Path]]:
+    """PDF à indexer, hors dossiers `_…` et fichiers cachés : [(chemin relatif, chemin)]."""
+    out = []
+    for path in sorted(base_dir.rglob("*.pdf")):
+        rel_parts = path.relative_to(base_dir).parts
+        if not any(p.startswith(("_", ".")) for p in rel_parts):
+            out.append(("/".join(rel_parts), path))
+    return out
+
+
+def extraire_pdf(path: Path) -> list[str]:
+    return [(p.extract_text() or "") for p in PdfReader(str(path)).pages]
+
+
+def lire_index_pdf(base_dir: Path) -> dict:
+    try:
+        return json.loads((base_dir / INDEX_PDF).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def construire_index_pdf(base_dir: Path) -> dict:
+    """{chemin relatif: {sha256, pages: [texte]}} ; les PDF illisibles sont omis (erreur au démarrage)."""
+    ancien, index = lire_index_pdf(base_dir), {}
+    for rel, path in pdf_indexables(base_dir):
+        sha = _sha256(path)
+        if ancien.get(rel, {}).get("sha256") == sha:
+            index[rel] = ancien[rel]
+            continue
+        try:
+            index[rel] = {"sha256": sha, "pages": extraire_pdf(path)}
+        except Exception:
+            pass
+    return index
 
 
 def sections_markdown(text: str, max_chars: int = MD_SECTION_CHARS) -> list[str]:
@@ -144,14 +191,14 @@ class KnowledgeBase:
 
     def _load_pdf(self) -> tuple[list[Doc], list[Page], list[str]]:
         docs, pages, errors = [], [], []
-        for path in sorted(self.base_dir.rglob("*.pdf")):
-            rel_parts = path.relative_to(self.base_dir).parts
-            if any(p.startswith(("_", ".")) for p in rel_parts):
-                continue  # _modeles/, fichiers cachés : non indexés
-            rel = "/".join(rel_parts)
+        index = lire_index_pdf(self.base_dir)
+        for rel, path in pdf_indexables(self.base_dir):  # _modeles/, fichiers cachés : non indexés
+            entree = index.get(rel)
             try:
-                reader = PdfReader(str(path))
-                texts = [(p.extract_text() or "") for p in reader.pages]
+                if entree and entree.get("sha256") == _sha256(path):
+                    texts = entree["pages"]
+                else:
+                    texts = extraire_pdf(path)
             except Exception as exc:  # PDF corrompu ou chiffré
                 errors.append(f"{rel} : illisible ({exc})")
                 continue
