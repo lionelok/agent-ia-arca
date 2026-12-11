@@ -160,3 +160,21 @@ def add_test_attestation(attestation: dict) -> dict:
 def delete_test_attestation(reference: str) -> None:
     from urllib.parse import quote
     _request("DELETE", f"/rest/v1/attestations_reference?reference=eq.{quote(reference, safe='')}", service=True)
+
+
+# ------------------------------------------- fiches Markdown de la base de connaissances
+def list_markdown() -> list[tuple[str, str]]:
+    rows = _request("GET", "/rest/v1/base_markdown?select=chemin,contenu&order=chemin&limit=1000", service=True) or []
+    return [(r["chemin"], r["contenu"]) for r in rows]
+
+
+def save_markdown(chemin: str, contenu: str, user_id: str) -> None:
+    """Ajoute la fiche ou remplace celle qui porte le même chemin."""
+    _request("POST", "/rest/v1/base_markdown", service=True, prefer="resolution=merge-duplicates,return=minimal",
+             body={"chemin": chemin, "contenu": contenu, "updated_by": user_id,
+                   "updated_at": datetime.now(timezone.utc).isoformat()})
+
+
+def delete_markdown(chemin: str) -> None:
+    from urllib.parse import quote
+    _request("DELETE", f"/rest/v1/base_markdown?chemin=eq.{quote(chemin, safe='')}", service=True)

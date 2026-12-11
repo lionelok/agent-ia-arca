@@ -288,6 +288,12 @@ textarea,input,select{font-size:16px}/* évite le zoom automatique d'iOS */
 <section id="base" class="tab">
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><strong>Documents indexés</strong><button class="primary" id="reload">Recharger la base</button></div>
+    <form id="md-add" class="row-wrap" style="margin:12px 0 6px" hidden>
+      <label style="flex:1 1 220px">Dossier<select id="md-dossier" required></select></label>
+      <label style="flex:2 1 260px">Fiches Markdown (.md)<input id="md-files" type="file" accept=".md,.markdown,text/markdown" multiple required></label>
+      <button class="primary" style="align-self:flex-end">Ajouter à la base</button>
+      <p id="md-msg" class="muted" style="flex:1 1 100%;margin:0;font-size:13px">Une fiche du même nom dans le même dossier est remplacée. Elle sert aux questions suivantes, sans rechargement.</p>
+    </form>
     <div id="kb"></div>
   </div>
 </section>
@@ -388,7 +394,7 @@ async function afterLogin(){
   try{const r=await api('/api/moi');const j=await r.json();if(!r.ok){if(r.status===403)saveSess(null);throw new Error(j.detail||r.statusText);}me=j;}
   catch(e){showLogin(e.message);return;}
   $('#login').hidden=true;$('#userbox').hidden=false;$('#u-email').textContent=me.email;
-  const admin=me.role==='admin';$('nav [data-tab=admin]').hidden=!admin;$('#reload').hidden=!admin;
+  const admin=me.role==='admin';$('nav [data-tab=admin]').hidden=!admin;$('#reload').hidden=!admin;$('#md-add').hidden=!admin;
 }
 $('#l-form').onsubmit=async e=>{e.preventDefault();$('#l-go').disabled=true;$('#l-err').textContent='';
   try{await authToken('password',{email:$('#l-email').value.trim(),password:$('#l-pw').value});$('#l-pw').value='';await afterLogin();}
@@ -511,11 +517,27 @@ async function verifyQr(f){
 // ---------------- base
 async function loadKb(reload){let j;try{const r=await api(reload?'/api/base/recharger':'/api/base',{method:reload?'POST':'GET'});j=await r.json();if(!r.ok)throw new Error(j.detail||r.statusText);}
   catch(e){$('#kb').innerHTML=`<p class="s-non_conforme">${esc(e.message)}</p>`;return;}
-  const rows=j.documents.map(d=>`<tr><td>${esc(d.fichier)}</td><td>${d.pages}</td><td>${d.taille_ko} Ko</td><td>${d.texte_extractible?'oui':'<span class="badge s-a_verifier">scan</span>'}</td></tr>`).join('');
+  renderKb(j);}
+function renderKb(j){const admin=me?.role==='admin',sel=$('#md-dossier'),choix=sel.value;
+  sel.innerHTML=j.dossiers.map(d=>`<option>${esc(d)}</option>`).join('');if(j.dossiers.includes(choix))sel.value=choix;
+  const rows=j.documents.map(d=>`<tr data-chemin="${esc(d.fichier)}"><td>${esc(d.fichier)}${d.markdown?' <span class="badge">md</span>':''}</td><td>${d.pages}${d.markdown?' sect.':''}</td><td>${d.taille_ko} Ko</td><td>${d.texte_extractible?'oui':'<span class="badge s-a_verifier">scan</span>'}</td>
+    <td>${d.markdown&&admin?'<button type="button" class="ghost danger" data-act="del-md">Supprimer</button>':''}</td></tr>`).join('');
   $('#kb').innerHTML=`<p class="muted">Mode : <b>${j.mode}</b> · ${j.nb_documents} document(s) · ${j.nb_pages} pages · ${j.taille_mo} Mo<br>Dossier : <code>${esc(j.dossier)}</code></p>
-  ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th></tr>${rows}</table></div>`:'<p>Aucun PDF. Ajoutez les textes de l\'ARCA dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
+  ${j.nb_documents?`<div class="scroll"><table class="ctl"><tr><th>Fichier</th><th>Pages</th><th>Taille</th><th>Texte</th><th></th></tr>${rows}</table></div>`:'<p>Aucun document. Ajoutez les textes de l\'ARCA dans les sous-dossiers de <code>base_connaissances/</code> puis cliquez sur « Recharger ».</p>'}
   ${j.erreurs.map(e=>`<p class="s-non_conforme">${esc(e)}</p>`).join('')}`;}
 $('#reload').onclick=()=>loadKb(true);
+$('#md-add').onsubmit=async e=>{e.preventDefault();const files=[...$('#md-files').files],dossier=$('#md-dossier').value,ok=[];
+  try{for(const f of files){
+      if(!/\.(md|markdown)$/i.test(f.name))throw new Error(`${f.name} : seuls les fichiers .md sont acceptés.`);
+      if(f.size>1_000_000)throw new Error(`${f.name} : 1 Mo maximum par fiche.`);
+      say('#md-msg',`Envoi de ${f.name}…`);
+      renderKb(await call('/api/admin/base/markdown',{method:'POST',headers:JSONH,body:JSON.stringify({dossier,nom:f.name,contenu:await f.text()})}));ok.push(f.name);}
+    $('#md-add').reset();$('#md-dossier').value=dossier;say('#md-msg',`Ajouté à ${dossier} : ${ok.join(', ')}.`,'ok');}
+  catch(err){say('#md-msg',(ok.length?`Ajouté : ${ok.join(', ')}. `:'')+err.message,'ko');}};
+$('#kb').onclick=async e=>{const b=e.target.closest('button[data-act=del-md]');if(!b)return;const chemin=b.closest('tr').dataset.chemin;
+  if(!confirm(`Retirer la fiche ${chemin} de la base ?`))return;
+  try{renderKb(await call(`/api/admin/base/markdown/${chemin.split('/').map(encodeURIComponent).join('/')}`,{method:'DELETE'}));say('#md-msg',`Fiche ${chemin} retirée.`,'ok');}
+  catch(err){say('#md-msg',err.message,'ko');}};
 
 // ---------------- administration (réservée aux admins ; le serveur vérifie aussi le rôle)
 const EFFORTS=['minimal','low','medium','high'];

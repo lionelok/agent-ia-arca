@@ -48,7 +48,13 @@ ATTESTATION_SCHEMA = _strip_defaults(to_strict_json_schema(ExtractionAttestation
 ROOT = Path(__file__).resolve().parent.parent
 app = FastAPI(title="Assistant ARCA")
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
-kb = KnowledgeBase()
+
+
+def _fiches_markdown() -> list[tuple[str, str]]:
+    return supa.list_markdown() if supa.configured() else []
+
+
+kb = KnowledgeBase(markdown_loader=_fiches_markdown)
 client: openai.OpenAI | None = None
 
 
@@ -151,6 +157,48 @@ def base_status():
 @app.post("/api/base/recharger", dependencies=ADMIN)
 def base_reload():
     kb.reload()
+    return kb.status()
+
+
+MAX_MARKDOWN_CHARS = 1_000_000
+NOM_MARKDOWN = r"^[A-Za-z0-9][A-Za-z0-9._ -]{0,120}\.(md|markdown)$"
+
+
+class FicheMarkdown(BaseModel):
+    dossier: str = Field(max_length=64)
+    nom: str = Field(pattern=NOM_MARKDOWN, description="Nom du fichier, ex. 2026-12-11_fiche_rc-auto.md")
+    contenu: str = Field(min_length=1, max_length=MAX_MARKDOWN_CHARS)
+
+
+def _chemin_markdown(chemin: str) -> str:
+    dossier, _, nom = chemin.partition("/")
+    if dossier not in kb.dossiers() or not re.fullmatch(NOM_MARKDOWN, nom):
+        raise HTTPException(422, "Chemin de fiche invalide.")
+    return chemin
+
+
+@app.post("/api/admin/base/markdown", status_code=201)
+def base_ajouter_markdown(f: FicheMarkdown, u: dict = Depends(administrateur)):
+    """Ajoute une fiche Markdown à la base (ou remplace celle du même nom dans le même dossier)."""
+    if f.dossier not in kb.dossiers():
+        raise HTTPException(422, "Dossier inconnu.")
+    if "\x00" in f.contenu or not f.contenu.strip():
+        raise HTTPException(422, "Fichier vide ou non textuel.")
+    try:
+        supa.save_markdown(f"{f.dossier}/{f.nom}", f.contenu, u["id"])
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    kb.reload_markdown()
+    return kb.status()
+
+
+@app.delete("/api/admin/base/markdown/{chemin:path}", dependencies=ADMIN)
+def base_supprimer_markdown(chemin: str):
+    try:
+        supa.delete_markdown(_chemin_markdown(chemin))
+    except supa.SupabaseError as e:
+        raise _supa_http(e)
+    kb.reload_markdown()
     return kb.status()
 
 
