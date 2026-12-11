@@ -124,3 +124,19 @@ Onglet **Vérifier une attestation** :
 Les listes des opérateurs agréés de `config/regles_attestation.json` ont été relevées sur arca.cd le 10 décembre 2026 :
 tenez-les à jour. L'assistant donne une information indicative ; il ne remplace pas une décision de l'ARCA ni le conseil
 d'un professionnel agréé.
+
+## WhatsApp
+
+Le même assistant répond sur WhatsApp (Meta Cloud API), via le webhook `/webhook/whatsapp` :
+
+- message écrit → réponse de l'assistant (10 derniers messages repris comme contexte) ;
+- photo contenant un QR code → vérification de la référence ; photo sans QR code → analysée avec la question ;
+- PDF → contrôle complet de l'attestation.
+
+Mise en place :
+1. Supabase → SQL Editor : exécuter `supabase/migration_006_whatsapp.sql`.
+2. Meta for Developers → application de type *Business* → produit WhatsApp : noter le *Phone number ID*, créer un jeton permanent (utilisateur système avec la permission `whatsapp_business_messaging`), noter le *App secret*.
+3. Renseigner les variables `WHATSAPP_*` (voir `.env.example`).
+4. WhatsApp → Configuration → Webhook : URL `https://<domaine>/webhook/whatsapp`, *Verify token* = `WHATSAPP_VERIFY_TOKEN`, puis s'abonner au champ `messages`.
+
+En préproduction, limiter l'accès avec `WHATSAPP_NUMEROS_AUTORISES`. Les conversations (numéros et questions) sont des données personnelles : fixer une durée de conservation (exemple de purge dans la migration).
