@@ -883,7 +883,7 @@ $('#kb').onclick=async e=>{const b=e.target.closest('button[data-act=del-md]');i
   catch(err){say('#md-msg',err.message,'ko');}};
 
 // ---------------- administration (réservée aux admins ; le serveur vérifie aussi le rôle)
-const EFFORTS=['minimal','low','medium','high'];
+const EFFORTS=['none','minimal','low','medium','high'];
 ['#p-effort_chat','#p-effort_attestation'].forEach(s=>$(s).innerHTML=EFFORTS.map(e=>`<option>${e}</option>`).join(''));
 const JSONH={'Content-Type':'application/json'};
 const errText=j=>Array.isArray(j.detail)?j.detail.map(d=>`${(d.loc||[]).slice(-1)[0]} : ${d.msg}`).join(' · '):j.detail;
