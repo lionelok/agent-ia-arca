@@ -19,7 +19,7 @@ from .qr import REGEX_DEFAUT
 from .prompts import SYSTEM_ATTESTATION, SYSTEM_CHAT
 
 log = logging.getLogger("agent_arca")
-Effort = Literal["minimal", "low", "medium", "high"]
+Effort = Literal["none", "minimal", "low", "medium", "high"]  # « none » : gpt-5.1 et suivants ; « minimal » : gpt-5 seulement
 CACHE_SECONDES = 30  # une modification est visible sur toutes les instances en 30 s au plus
 
 
@@ -68,7 +68,7 @@ class Parametres(BaseModel):
 
 def defaults() -> dict:
     return {
-        "model": os.environ.get("OPENAI_MODEL", "gpt-5"),
+        "model": os.environ.get("OPENAI_MODEL", "gpt-5.5"),
         "effort_chat": os.environ.get("EFFORT_CHAT", "low"),
         "effort_attestation": os.environ.get("EFFORT_ATTESTATION", "high"),
         "recherche_arca": True,

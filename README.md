@@ -114,7 +114,7 @@ Onglet **Vérifier une attestation** :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `OPENAI_MODEL` | `gpt-5` | Modèle utilisé (doit accepter les PDF et le raisonnement) |
+| `OPENAI_MODEL` | `gpt-5.5` | Modèle utilisé (doit accepter les PDF et le raisonnement) |
 | `EFFORT_CHAT` / `EFFORT_ATTESTATION` | `low` / `high` | Effort de raisonnement (`low` / `medium` / `high`) |
 | `KB_MAX_FULL_MB` / `KB_MAX_FULL_PAGES` | `2` / `60` | Au-delà, passage en mode recherche (pages pertinentes seulement) |
 | `KB_TOP_PAGES` | `25` | Pages envoyées en mode recherche |
